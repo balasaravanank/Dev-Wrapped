@@ -262,20 +262,26 @@ export default function WrappedApp() {
     return () => { removeEventListener("wheel", onWheel); removeEventListener("touchstart", ts); removeEventListener("touchend", te); removeEventListener("keydown", onKey); };
   }, [isStory, step, goChapter]);
 
-  // auto-advance: the segment fill is a CSS animation and its end event moves on, so there is no timer or per-frame state.
+  // auto-advance: CSS animation fills the segment bar; a matching setTimeout is the reliable fallback.
   // Duration scales with how much text and how many items the chapter shows.
+  const lastIdx = chapters.length - 1;
+  const running = isStory && autoOn && cur < lastIdx;
   useEffect(() => {
     if (!isStory) return;
-    const t = setTimeout(() => {
+    // measure duration from chapter content
+    const measure = setTimeout(() => {
       const el = document.querySelector(".deck .slide:last-of-type .ch-in") as HTMLElement | null;
       if (!el) return;
       const len = (el.textContent || "").length, items = el.querySelectorAll("li,.tile,.row,.card,.hm,svg").length;
       setDur(Math.round(Math.max(6000, Math.min(9000, 5800 + len * 9 + items * 120))));
     }, 60);
-    return () => clearTimeout(t);
+    return () => clearTimeout(measure);
   }, [cur, isStory, view]);
-  const lastIdx = chapters.length - 1;
-  const running = isStory && autoOn && cur < lastIdx;
+  useEffect(() => {
+    if (!running) return;
+    const t = setTimeout(() => goChapter(curRef.current + 1), dur + 100);
+    return () => clearTimeout(t);
+  }, [cur, running, dur, goChapter]);
   const onSegEnd = useCallback((e: React.AnimationEvent) => { if (e.animationName === "segfill") goChapter(curRef.current + 1); }, [goChapter]);
 
   // sound cues when a chapter becomes current
