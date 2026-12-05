@@ -73,15 +73,15 @@ export function render(d: ShareData, format: Format = "post", themeId = "green")
   const lines: string[] = []; let cur = "";
   links.forEach((l) => { const t = cur ? cur + "   \u00b7   " + l : l; g.font = `500 26px ${SANS}`; if (g.measureText(t).width > IW && cur) { lines.push(cur); cur = l; } else cur = t; });
   if (cur) lines.push(cur);
-  const linkLines = lines.slice(0, 3), linksH = linkLines.length ? 40 * linkLines.length : 0;
-  const heroPx = story ? 270 : n > 4 ? 112 : n > 2 ? 160 : 200;
+  const linkLines = lines.slice(0, n > 6 && !story ? 2 : 3), linksH = linkLines.length ? 40 * linkLines.length : 0;
+  const heroPx = story ? (n > 6 ? 220 : 270) : n > 6 ? 96 : n > 4 ? 112 : n > 2 ? 160 : 200;
   const topY = story ? 190 : 104;
-  const headBlock = (story ? 150 : n > 4 ? 92 : 110) + heroPx * 0.76 + 54; // name + hero + label
+  const headBlock = (story ? 150 : n > 6 ? 84 : n > 4 ? 92 : 110) + heroPx * 0.76 + (n > 6 && !story ? 40 : 54); // name + hero + label
   const bottom = story ? 120 : 74; // room for footer mark
-  const minGap = !story && n > 4 ? 24 : 36;
+  const minGap = !story && n > 4 ? (n > 6 ? 18 : 24) : 36;
   const sections = 2 + (hasHeat ? 1 : 0) + (linksH ? 1 : 0); // head, grid, heat, links
   const avail = H - topY - bottom - headBlock - heatH - linksH - minGap * (sections - 1);
-  const minBh = 136, maxBh = story ? (cols === 1 ? 300 : 270) : (cols === 1 ? 250 : 190);
+  const minBh = 112, maxBh = story ? (cols === 1 ? 300 : 270) : (cols === 1 ? 250 : 190);
   let bh = n ? Math.max(minBh, Math.min(maxBh, (avail - gap * (rows - 1)) / rows)) : 0;
   const gridH = n ? rows * bh + (rows - 1) * gap : 0;
   const slack = Math.max(0, avail - gridH);
@@ -102,8 +102,8 @@ export function render(d: ShareData, format: Format = "post", themeId = "green")
   y += sp - 6;
 
   // one value size and one label size shared by every block so rows look even
-  const hs0 = bh > 200 ? 32 : 26;
-  let vpxAll = Math.max(34, Math.min(story ? (cols === 1 ? 132 : 110) : 92, Math.floor(bh - 28 - hs0 - 70))), lpAll = bh > 200 ? 24 : 20;
+  const compact = bh < 150, hs0 = bh > 200 ? 32 : compact ? 24 : 26;
+  let vpxAll = Math.max(34, compact ? Math.min(56, Math.floor((bh - 82) / 0.75)) : Math.min(story ? (cols === 1 ? 132 : 110) : 92, Math.floor(bh - 28 - hs0 - 70))), lpAll = bh > 200 ? 24 : compact ? 17 : 20;
   plats.forEach((p, i) => {
     const full = cols === 2 && i === plats.length - 1 && plats.length % 2 === 1, bwi = full ? IW : (IW - gap * (cols - 1)) / cols;
     const st = p.stats.slice(0, bwi > IW * 0.8 ? 4 : 3), mw = (bwi - 56) / st.length - 14;
@@ -115,14 +115,14 @@ export function render(d: ShareData, format: Format = "post", themeId = "green")
     const full = cols === 2 && i === plats.length - 1 && plats.length % 2 === 1;
     const x = M + col * (bw + gap), by = y + row * (bh + gap), bwi = full ? IW : bw;
     rr(x, by, bwi, bh, 28, PANEL);
-    const hs = bh > 200 ? 32 : 26;
-    T(p.name, x + 28, by + 28 + hs * 0.9, `700 ${hs}px ${SANS}`, INK, "-0.3px");
-    if (p.handle) { g.font = `700 ${hs}px ${SANS}`; const tw = g.measureText(p.name).width; const hh = "@" + String(p.handle).replace(/^@/, ""); const hp2 = fit(hh, 500, hs - 6, bwi - 56 - tw - 20); T(hh, x + bwi - 28, by + 28 + hs * 0.9, `500 ${hp2}px ${SANS}`, SUBC, "0px", "right"); }
+    const hs = hs0;
+    T(p.name, x + 28, by + (compact ? 20 : 28) + hs * 0.9, `700 ${hs}px ${SANS}`, INK, "-0.3px");
+    if (p.handle) { g.font = `700 ${hs}px ${SANS}`; const tw = g.measureText(p.name).width; const hh = "@" + String(p.handle).replace(/^@/, ""); const hp2 = fit(hh, 500, hs - 6, bwi - 56 - tw - 20); T(hh, x + bwi - 28, by + (compact ? 20 : 28) + hs * 0.9, `500 ${hp2}px ${SANS}`, SUBC, "0px", "right"); }
     const st = p.stats.slice(0, bwi > IW * 0.8 ? 4 : 3), cw = (bwi - 56) / st.length;
     st.forEach((s2, k) => {
       const sx = x + 28 + k * cw;
-      T(s2[0], sx, by + bh - 24 - (bh > 200 ? 34 : 30), `700 ${vpxAll}px ${SANS}`, INK, "-1.5px");
-      T(s2[1], sx, by + bh - 24, `500 ${lpAll}px ${SANS}`, SUBC);
+      T(s2[0], sx, by + bh - (compact ? 14 : 24) - (compact ? 20 : bh > 200 ? 34 : 30), `700 ${vpxAll}px ${SANS}`, INK, "-1.5px");
+      T(s2[1], sx, by + bh - (compact ? 14 : 24), `500 ${lpAll}px ${SANS}`, SUBC);
     });
   });
   y += gridH + sp;

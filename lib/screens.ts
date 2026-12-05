@@ -12,7 +12,7 @@ const shell = (key: string, inner: string) => ({
 });
 
 const field = (p, v, req) =>
-  `<label class="fld"><span class="fl">${p.name}${req ? "" : ' <em>optional</em>'}</span><input name="${p.k}" value="${esc(v || "")}" placeholder="${esc(p.ph)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="${p.k === "so" ? "url" : "text"}"><span class="fh">${esc(p.ex)}</span></label>`;
+  `<label class="fld"><span class="fl">${p.name}${req ? "" : ' <em>optional</em>'}</span><input name="${p.k}" value="${esc(v || "")}" placeholder="${esc(req ? p.ph : p.ex.replace(/^.* or /, ""))}" title="${esc(p.ex)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="${p.k === "so" ? "url" : "text"}">${req ? `<span class="fh">${esc(p.ex)}</span>` : ""}</label>`;
 
 export function landingScreen(pre, err, yr) {
   pre = pre || {};
@@ -23,13 +23,12 @@ export function landingScreen(pre, err, yr) {
     <h1 class="d l">${L(["Your year", "in code."])}</h1>
     <p class="sub rv">See your GitHub, LeetCode and more as a story you can share. Built from public data.</p></div>
   <form class="card form rv" id="f" novalidate style="${card}">
-    <h3>Start here<span>Takes about 5 seconds</span></h3>
+    <h3>Start here<span>About 5 seconds</span></h3>
     ${field(PF[0], pre.gh, true)}
     <details class="more"${openMore ? " open" : ""}><summary><span class="plus"></span>Add more platforms <em>optional</em></summary><div class="grid2">${more.map((p) => field(p, pre[p.k], false)).join("")}</div></details>
-    <p class="err" id="err" role="alert">${esc(err || "")}</p>
+    <div class="act"><p class="err" id="err" role="alert">${esc(err || "")}</p>
     <button class="cta full" id="go" type="submit">Show my Wrapped</button>
-    <p class="fine">No GitHub? Open the optional list and use any platform. <a href="${buildURL({ gh: CFG.github, lc: CFG.leetcode }, yr)}" id="demo">See an example</a></p>
-    <p class="fine priv-s">Only public data is read, so private repository names never appear. Anyone with your share link can see your story. To count private work in your totals, turn on "Include private contributions on my profile" in your GitHub profile settings.</p>
+    <p class="fine">No GitHub? Use any optional platform. <a href="${buildURL({ gh: CFG.github, lc: CFG.leetcode }, yr)}" id="demo">See an example</a> <span class="dot">\u00b7</span> <details class="pv-d"><summary>Privacy</summary><span>Only public data is read, so private repo names never appear. Anyone with your share link can see your story. To count private work in your totals, turn on "Include private contributions on my profile" in your GitHub settings.</span></details></p></div>
   </form>
 </div>`);
 }

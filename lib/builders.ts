@@ -1,7 +1,7 @@
 // @ts-nocheck
-import { loadGitHub, loadLeetCode, loadCodeforces, loadGitLab, loadStackOverflow, loadHuggingFace, wErr } from "./data";
+import { loadGitHub, loadLeetCode, loadCodeforces, loadGitLab, loadStackOverflow, loadHuggingFace, loadHackTheBox, wErr } from "./data";
 import { CFG } from "./config";
-export { loadGitHub, loadLeetCode, loadCodeforces, loadGitLab, loadStackOverflow, loadHuggingFace, wErr };
+export { loadGitHub, loadLeetCode, loadCodeforces, loadGitLab, loadStackOverflow, loadHuggingFace, loadHackTheBox, wErr };
 const BRAND_ = CFG.brand || "Dev";
 export const BRAND = BRAND_;
 export const YEAR = CFG.year || new Date().getFullYear();
@@ -29,7 +29,8 @@ export const PF = [
   { k: "cf", name: "Codeforces", ph: "handle", ex: "tourist or codeforces.com/profile/tourist", parse: pick(/codeforces\.com\/profile\/([^\/?#\s]+)/i, /^[A-Za-z0-9_.-]{3,40}$/), url: h => "https://codeforces.com/profile/" + h, short: h => "codeforces.com/profile/" + h },
   { k: "gl", name: "GitLab", ph: "username", ex: "gitlab.com/username", parse: pick(/gitlab\.com\/([^\/?#\s]+)/i, /^[A-Za-z0-9_.-]{1,100}$/), url: h => "https://gitlab.com/" + h, short: h => "gitlab.com/" + h },
   { k: "so", name: "Stack Overflow", ph: "profile link or user ID", ex: "stackoverflow.com/users/22656/jon-skeet", parse: pick(/stack(?:overflow|exchange)\.com\/users\/(\d+)/i, /^\d{1,10}$/), url: h => "https://stackoverflow.com/users/" + h, short: h => "stackoverflow.com/users/" + h },
-  { k: "hf", name: "Hugging Face", ph: "username", ex: "huggingface.co/username", parse: pick(/huggingface\.co\/([^\/?#\s]+)/i, /^[A-Za-z0-9_.-]{1,96}$/), url: h => "https://huggingface.co/" + h, short: h => "huggingface.co/" + h }
+  { k: "hf", name: "Hugging Face", ph: "username", ex: "huggingface.co/username", parse: pick(/huggingface\.co\/([^\/?#\s]+)/i, /^[A-Za-z0-9_.-]{1,96}$/), url: h => "https://huggingface.co/" + h, short: h => "huggingface.co/" + h },
+  { k: "htb", name: "Hack The Box", ph: "profile link or ID", ex: "app.hackthebox.com/users/1840809", parse: pick(/hackthebox\.com\/(?:users|profile)\/(\d+)/i, /^\d{1,9}$/), url: h => "https://app.hackthebox.com/users/" + h, short: h => "hackthebox.com/users/" + h }
 ];
 export const PFK = Object.fromEntries(PF.map(p => [p.k, p]));
 export function readInputs(qs) {
@@ -209,6 +210,13 @@ function soChapter(so) {
     `${tiles([[fmt(so.reputation), "Reputation, all time"], [(so.repYear >= 0 ? "+" : "") + fmt(so.repYear), "Past 365 days"], [`${so.gold} / ${so.silver} / ${so.bronze}`, "Gold, silver, bronze"], [new Date(so.since * 1000).getFullYear(), "Member since"]])}${tg}`)];
 }
 
+function htbChapter(h, year) {
+  const own = h.systemOwns + h.userOwns;
+  const lead = own ? [N(fmt(own)), own === 1 ? "own." : "owns."] : [h.rank || "Hacker", "rank."];
+  const badges = h.badges.length ? card("Latest badges", `${h.badgeCount} total`, `<ul class="list">${h.badges.map(x => `<li class="repo-i"><span class="n">${esc(x.name)}</span><span class="meta"><span class="num">${esc((x.at || "").slice(0, 10))}</span></span></li>`).join("")}</ul>`) : "";
+  return ["Hack The Box", ch2(`${K("Hack The Box")}<h2 class="d l">${L(lead)}</h2>${sub(`${plural(h.systemOwns, "system own")} and ${plural(h.userOwns, "user own")}${h.challenges != null ? `, ${plural(h.challenges, "challenge")} solved` : ""}. Rank: ${esc(h.rank || "none yet")}${h.team ? `, team ${esc(h.team)}` : ""}.`)}`,
+    `${tiles([[h.ranking ? "#" + fmt(h.ranking) : "n/a", "Global rank"], [fmt(h.points), "Points"], [fmt(h.respects), "Respects"], [fmt(h.bloods), "Bloods"]])}${badges}${note("All-time totals from the public profile. Hack The Box does not publish yearly numbers.")}`)];
+}
 function hfChapter(hf, year) {
   const lead = hf.models ? [N(fmt(hf.models)), hf.models === 1 ? "model." : "models."] : hf.spaces ? [N(fmt(hf.spaces)), hf.spaces === 1 ? "space." : "spaces."] : [N(fmt(hf.datasets)), hf.datasets === 1 ? "dataset." : "datasets."];
   const top = hf.top.length ? card("Most downloaded models", "all time", `<ul class="list">${hf.top.map(m => `<li class="repo-i"><a class="n" href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.id.split("/").pop())}</a><span class="meta"><span class="num">${fmt(m.downloads)} downloads</span><span class="num">${fmt(m.likes)} likes</span></span></li>`).join("")}</ul>`) : "";
@@ -228,9 +236,9 @@ export const errText = (p, e, h, yr) => {
 
 
 export function buildStory(inputs, R, errs, yr) {
-  const gh = R.gh, lc = R.lc, cf = R.cf, gl = R.gl, so = R.so, hf = R.hf;
+  const gh = R.gh, lc = R.lc, cf = R.cf, gl = R.gl, so = R.so, hf = R.hf, htb = R.htb;
   const demoName = isDemo("gh", inputs.gh) && CFG.name;
-  const name = demoName || gh?.profile.name || (cf && cf.handle) || gl?.name || so?.name || hf?.name || inputs.lc || "Your";
+  const name = demoName || gh?.profile.name || (cf && cf.handle) || gl?.name || so?.name || hf?.name || inputs.lc || (htb && htb.name) || "Your";
   const have = PF.filter(p => R[p.k]);
   const lastDay = yr === NOWY ? new Date().toISOString().slice(0, 10) : yr + "-12-31";
   const asOf = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
@@ -244,6 +252,7 @@ export function buildStory(inputs, R, errs, yr) {
   if (gl) mids.push(glChapter(gl, yr));
   if (so) mids.push(soChapter(so));
   if (hf) mids.push(hfChapter(hf, yr));
+  if (htb) mids.push(htbChapter(htb, yr));
 
   // share data: first fact becomes the big number, the next four fill the columns
   const facts = {
@@ -252,9 +261,10 @@ export function buildStory(inputs, R, errs, yr) {
     lc: lc && [[String(lc.solved), "LeetCode solved"]],
     gl: gl && [[fmt(gl.total), "GitLab contributions"]],
     so: so && [[fmt(so.reputation), "Stack Overflow rep"]],
-    hf: hf && [[fmt(hf.models || hf.datasets || hf.spaces), hf.models ? "Hugging Face models" : hf.spaces ? "HF spaces" : "HF datasets"]]
+    hf: hf && [[fmt(hf.models || hf.datasets || hf.spaces), hf.models ? "Hugging Face models" : hf.spaces ? "HF spaces" : "HF datasets"]],
+    htb: htb && [[fmt(htb.systemOwns + htb.userOwns), "Hack The Box owns"]]
   };
-  const order = ["gh", "cf", "lc", "gl", "so", "hf"].filter(k => facts[k] && facts[k].length);
+  const order = ["gh", "cf", "lc", "gl", "so", "hf", "htb"].filter(k => facts[k] && facts[k].length);
   const primary = facts[order[0]][0];
   const rest = []; for (let i = 0; rest.length < 24; i++) { let any = false; order.forEach(k => { const f = facts[k][i + (k === order[0] ? 1 : 0)]; if (f) { rest.push(f); any = true; } }); if (!any) break; }
   const heatDays = gh && gh.hasCal && gh.days.length ? gh.days : gl ? fullYear(gl.days, yr) : [];
@@ -266,6 +276,7 @@ export function buildStory(inputs, R, errs, yr) {
   if (gl) platforms.push({ name: "GitLab", handle: inputs.gl, stats: [[fmt(gl.total), "contributions"], [String(gl.projectCount), "projects"], gl.commits ? [fmt(gl.commits), "commits"] : null].filter(Boolean) });
   if (so) platforms.push({ name: "Stack Overflow", handle: so.name || inputs.so, stats: [[fmt(so.reputation), "reputation"], so.repYear ? ["+" + fmt(so.repYear), "this year"] : null].filter(Boolean) });
   if (hf) platforms.push({ name: "Hugging Face", handle: inputs.hf, stats: [[String(hf.models || 0), "models"], [String(hf.datasets || 0), "datasets"], [String(hf.spaces || 0), "spaces"]] });
+  if (htb) platforms.push({ name: "Hack The Box", handle: htb.name, stats: [[String(htb.systemOwns + htb.userOwns), "owns"], htb.ranking ? ["#" + fmt(htb.ranking), "global rank"] : null, [fmt(htb.points), "points"], htb.challenges != null ? [String(htb.challenges), "challenges"] : null].filter(Boolean) });
   const shareData = { brand: BRAND, year: yr, handle: (inputs.gh || inputs.cf || inputs.gl || inputs.lc || inputs.hf || ""), name, total: primary[0], totalLabel: primary[1], stats: rest.slice(0, 4), days: heatDays, links, platforms, year: yr };
 
   const intro = ["Intro", `<div class="ch-in"><div>${`<p class="kicker rv"><b>${yr}</b>${esc(BRAND)} Wrapped</p>`}<h1 class="d xl">${L([N(yr, "n yr"), "in code."])}</h1>${sub(`<b>${esc(name)}</b><br>${join(have.map(p => p.name))}, January 1 to <span style="white-space:nowrap">${esc(md(lastDay))}</span>.`)}</div></div>`];

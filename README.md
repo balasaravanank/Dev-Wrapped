@@ -51,3 +51,21 @@ lib/snapshots   offline snapshot of the demo profile (used if GitHub rate-limits
 - GitLab counts the latest 500 public events. Codeforces uses the latest 3,000 submissions. Stack Overflow and Hugging Face numbers are all-time. LeetCode uses a third-party API.
 - CodeChef is not included (no public API that works from a browser).
 - Nothing is stored on a server. The browser keeps a 30 minute cache and the sound on/off choice in localStorage.
+
+
+## v6.3 notes
+
+### Hack The Box (optional)
+- Needs the numeric profile ID (the number in app.hackthebox.com/users/ID), not the username. A full profile link or a bare number both work.
+- Data comes from HTB's public API through this app's own `/api/htb` route, because HTB only allows browser calls from its own site. So it works with `npm run dev` or `npm start`, but NOT on a static host.
+- Shows: global rank, points, system and user owns, bloods, respects, team, country, challenges solved, latest badges. All-time totals only. HTB gives no yearly numbers and no recent-activity feed.
+- If HTB later blocks server requests or asks for a login, the platform shows "Unavailable" and is left out. A private profile may show as not found.
+
+### TryHackMe is not included
+Its public profile API sits behind an anti-bot challenge and sends no CORS headers, so neither the browser nor a server route can read it reliably. Nothing is faked.
+
+### Auto-advance
+Chapters advance on their own after about 6 to 9 seconds (more text and items means longer). The segment fill is a CSS animation. It pauses on mouse hover, press, focus in a form control, and when the tab is hidden. Any manual move restarts the timer. It stops on the last chapter. A pause/play button sits in the top bar. With reduced motion on, auto-advance starts off.
+
+### Share card
+Up to 8 platforms fit; the layout shrinks blocks when there are more than 6. Seven platforms exist today.

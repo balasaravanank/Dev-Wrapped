@@ -282,3 +282,26 @@ export async function loadHuggingFace(user, year) {
   };
   cacheSet(key, data); return data;
 }
+
+
+// ---------- Hack The Box (public profile via the /api/htb route, needs the numeric profile ID) ----------
+export async function loadHackTheBox(id, year) {
+  const key = `cw4:htb:${id}`;
+  const fresh = cacheGet(key, 30 * 60 * 1000); if (fresh) return fresh;
+  let r;
+  try { r = await fetch("/api/htb?id=" + encodeURIComponent(id)); } catch (e) { throw wErr("network", "Could not reach Hack The Box."); }
+  if (r.status === 404) throw wErr("notfound", "Not found");
+  if (!r.ok) throw wErr("http", "Hack The Box is not available right now");
+  const j = await r.json(); const p = j.profile || {};
+  if (!p.name) throw wErr("notfound", "Not found");
+  const solved = j.challenges && j.challenges.challenge_owns ? j.challenges.challenge_owns.solved : null;
+  const data = {
+    id: p.id, name: p.name, url: "https://app.hackthebox.com/users/" + p.id,
+    rank: p.rank || "", ranking: p.ranking || 0, points: p.points || 0, respects: p.respects || 0,
+    userOwns: p.user_owns || 0, systemOwns: p.system_owns || 0, bloods: (p.user_bloods || 0) + (p.system_bloods || 0) + (p.challenge_bloods || 0),
+    team: p.team && p.team.name || "", country: p.country_name || "", joined: p.joined_date || "",
+    challenges: solved, followers: p.followed_by_count || 0,
+    badges: (j.badges || []).map(b => ({ name: b.name, at: b.pivot && b.pivot.created_at || "" })).sort((a, b) => (b.at || "").localeCompare(a.at || "")).slice(0, 6), badgeCount: (j.badges || []).length
+  };
+  cacheSet(key, data); return data;
+}

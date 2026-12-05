@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useAnimate, stagger, useReducedMotion } from "framer-motion";
 import {
   BRAND, NOWY, PF, isDemo, isStatic, readInputs, yearFrom, buildURL, buildStory, errText, wErr,
-  loadGitHub, loadLeetCode, loadCodeforces, loadGitLab, loadStackOverflow, loadHuggingFace,
+  loadGitHub, loadLeetCode, loadCodeforces, loadGitLab, loadStackOverflow, loadHuggingFace, loadHackTheBox,
 } from "@/lib/builders";
 import { landingScreen, loadingScreen, errorScreen } from "@/lib/screens";
 import { SHARE, FORMATS, THEMES, canShareFiles, type Format } from "@/lib/share";
@@ -54,6 +54,9 @@ const Slide = memo(function Slide({ c, i, dir, reduce, onMount }: { c: Chapter; 
     if (sheet) onMount?.(sheet);
     const ro = new ResizeObserver(() => fit());
     if (scope.current) ro.observe(scope.current);
+    const inner = ref.current?.querySelector(".ch-in"); if (inner) ro.observe(inner);
+    const tog = () => requestAnimationFrame(fit);
+    ref.current?.addEventListener("toggle", tog, true);
     const again = () => fit();
     addEventListener("dw-fit", again);
     if (document.fonts?.ready) document.fonts.ready.then(fit);
@@ -64,7 +67,7 @@ const Slide = memo(function Slide({ c, i, dir, reduce, onMount }: { c: Chapter; 
       if (rv.length) animate(rv, { opacity: [0, 1], y: [24, 0] }, { duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: stagger(0.075, { startDelay: 0.55 }) });
     }
     const t = setTimeout(() => el?.classList.add("in"), still ? 0 : 280);
-    return () => { clearTimeout(t); ro.disconnect(); removeEventListener("dw-fit", again); if (sheet) onMount?.(null, sheet); };
+    return () => { clearTimeout(t); ro.disconnect(); removeEventListener("dw-fit", again); ref.current?.removeEventListener("toggle", tog, true); if (sheet) onMount?.(null, sheet); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -133,6 +136,19 @@ export default function WrappedApp() {
   const curRef = useRef(0);
   const reduce = useReducedMotion();
   const runId = useRef(0);
+  const [auto, setAuto] = useState<boolean | null>(null); // null until reduced-motion is known
+  const [holds, setHolds] = useState({ hover: false, press: false, hidden: false, focus: false });
+  const [dur, setDur] = useState(7000);
+  const autoOn = auto ?? !reduce;
+  const holdOn = holds.hover || holds.press || holds.hidden || holds.focus;
+  const setHold = useCallback((k: "hover" | "press" | "hidden" | "focus", v: boolean) => setHolds((h) => (h[k] === v ? h : { ...h, [k]: v })), []);
+  useEffect(() => {
+    const vis = () => setHold("hidden", document.hidden);
+    const up = () => setHold("press", false);
+    vis(); document.addEventListener("visibilitychange", vis);
+    addEventListener("pointerup", up); addEventListener("pointercancel", up); addEventListener("blur", up);
+    return () => { document.removeEventListener("visibilitychange", vis); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); removeEventListener("blur", up); };
+  }, [setHold]);
 
   // ---------- sound ----------
   useEffect(() => {
@@ -172,6 +188,7 @@ export default function WrappedApp() {
       cf: () => loadCodeforces(inputs.cf, yr).then((d: any) => { if (d.rating == null && !d.solved && !d.contests.length) throw wErr("empty"); return d; }),
       gl: () => loadGitLab(inputs.gl, yr).then((d: any) => { if (!d.total) throw wErr("empty"); return d; }),
       so: () => loadStackOverflow(inputs.so),
+      htb: () => loadHackTheBox(inputs.htb, yr).then((d: any) => { if (!d.points && !d.userOwns && !d.systemOwns && !d.badgeCount) throw wErr("empty"); return d; }),
       hf: () => loadHuggingFace(inputs.hf, yr).then((d: any) => { if (!d.models && !d.datasets && !d.spaces) throw wErr("empty"); return d; }),
     };
     const t0 = performance.now();
@@ -245,6 +262,22 @@ export default function WrappedApp() {
     return () => { removeEventListener("wheel", onWheel); removeEventListener("touchstart", ts); removeEventListener("touchend", te); removeEventListener("keydown", onKey); };
   }, [isStory, step, goChapter]);
 
+  // auto-advance: the segment fill is a CSS animation and its end event moves on, so there is no timer or per-frame state.
+  // Duration scales with how much text and how many items the chapter shows.
+  useEffect(() => {
+    if (!isStory) return;
+    const t = setTimeout(() => {
+      const el = document.querySelector(".deck .slide:last-of-type .ch-in") as HTMLElement | null;
+      if (!el) return;
+      const len = (el.textContent || "").length, items = el.querySelectorAll("li,.tile,.row,.card,.hm,svg").length;
+      setDur(Math.round(Math.max(6000, Math.min(9000, 5800 + len * 9 + items * 120))));
+    }, 60);
+    return () => clearTimeout(t);
+  }, [cur, isStory, view]);
+  const lastIdx = chapters.length - 1;
+  const running = isStory && autoOn && cur < lastIdx;
+  const onSegEnd = useCallback((e: React.AnimationEvent) => { if (e.animationName === "segfill") goChapter(curRef.current + 1); }, [goChapter]);
+
   // sound cues when a chapter becomes current
   const lastCue = useRef(-1);
   useEffect(() => {
@@ -313,12 +346,15 @@ export default function WrappedApp() {
       {isStory ? (
         <header className="hdr">
           <span className="brand">{BRAND}<span>Wrapped {yr}</span></span>
-          <nav className="segs" aria-label="Chapters">
+          <nav className={`segs${holdOn || !autoOn ? " hold" : ""}`} aria-label="Chapters">
             {chapters.map((c, i) => (
-              <i key={i} role="link" tabIndex={0} aria-label={c.title} style={{ "--p": i <= cur ? 1 : 0 } as any}
+              <i key={i} role="link" tabIndex={0} aria-label={c.title} className={i === cur && running ? "run" : ""} onAnimationEnd={i === cur ? onSegEnd : undefined} style={{ "--p": i <= cur ? 1 : 0, "--d": `${dur}ms` } as any}
                 onClick={() => goChapter(i)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); goChapter(i); } }} />
             ))}
           </nav>
+          <button className="pill ghost2 ap-btn" aria-pressed={autoOn} aria-label={autoOn ? "Pause auto-advance" : "Play auto-advance"} title={autoOn ? "Pause auto-advance" : "Play auto-advance"} onClick={() => setAuto(!autoOn)}>
+            {autoOn ? <svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1h3.2v12H1zM7.8 1H11v12H7.8z" fill="currentColor" /></svg> : <svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path d="M1.5 1l9.5 6-9.5 6z" fill="currentColor" /></svg>}
+          </button>
           <SoundBtn cls="pill ghost2 snd-btn" on={soundOn} toggle={toggleSound} ready={audioReady} />
           <button className="pill ghost2" onClick={copyLink}>Copy link</button>
           <button className="pill" onClick={openShare}>Share image</button>
@@ -329,10 +365,13 @@ export default function WrappedApp() {
           <SoundBtn cls="pill ghost2 snd-btn" on={soundOn} toggle={toggleSound} ready={audioReady} />
         </header>
       )}
-      <main className={`deck${isStory ? " story" : ""}`}>
+      <main className={`deck${isStory ? " story" : ""}`}
+        onPointerEnter={(e) => { if (e.pointerType === "mouse") setHold("hover", true); }} onPointerLeave={() => setHold("hover", false)}
+        onPointerDown={() => setHold("press", true)} onFocus={(e) => setHold("focus", /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test((e.target as HTMLElement).tagName))} onBlur={() => setHold("focus", false)}>
         <AnimatePresence initial={false} custom={dirRef.current}>
           <Slide key={`${view.t}-${Math.min(cur, chapters.length - 1)}-${chapters[Math.min(cur, chapters.length - 1)]?.title}`} c={chapters[Math.min(cur, chapters.length - 1)]} i={Math.min(cur, chapters.length - 1)} dir={dirRef.current} reduce={!!reduce} onMount={(el, old) => (el ? setSheetEl(el) : setSheetEl((p) => (p === old ? null : p)))} />
         </AnimatePresence>
+        {isStory && cur < lastIdx && <button type="button" className="dn" aria-label="Next chapter" onPointerDown={(e) => e.stopPropagation()} onClick={() => goChapter(curRef.current + 1)}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 9l7 7 7-7" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg></button>}
         {isStory && sheetEl && createPortal(<SharePanel data={view.story.shareData} url={typeof location !== "undefined" ? location.href : ""} />, sheetEl)}
       </main>
       <div className={`toast${toast ? " show" : ""}`} role="status">{toast}</div>
