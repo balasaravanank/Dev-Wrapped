@@ -57,7 +57,7 @@ export const BG = { green: "#1ed760", black: "#0a0a0a", orange: "#ff6a2b", lav: 
 export const CYCLE = ["black", "orange", "lav", "blue", "pink", "yellow", "cream"];
 
 
-// Live mesh background. Colours: 4 base blobs + 2 crossfading accent blobs. Textures: halftone dots, flowing wave lines, a light streak, grain.
+// Live mesh background. Colours: 4 base blobs + 2 crossfading accent blobs. No textures, clean backgrounds only.
 // Everything animates with transform or opacity only and pauses when the chapter is off screen.
 const MESH = {
   green: ["#b9ffd2", "#0fae4b", "#eaffd8", "#5fe0c2", "#d8ffb0", "#12b890", "lt"],
@@ -72,7 +72,7 @@ const MESH = {
 const mesh = (key, flip) => {
   const m = MESH[key] || MESH.green;
   const vars = m.slice(0, 6).map((c, k) => `--m${k + 1}:${c}`).join(";");
-  return `<div class="mesh ${m[6]}${flip ? " flip" : ""}" style="${vars}" aria-hidden="true"><i class="b b1"></i><i class="b b2"></i><i class="b b3"></i><i class="b b4"></i><i class="b b5"></i><i class="b b6"></i><i class="tx dots"></i><i class="tx waves"><i></i></i><i class="tx streak"></i><i class="tx grain"></i></div>`;
+  return `<div class="mesh ${m[6]}${flip ? " flip" : ""}" style="${vars}" aria-hidden="true"><i class="b b1"></i><i class="b b2"></i><i class="b b3"></i><i class="b b4"></i><i class="b b5"></i><i class="b b6"></i></div>`;
 };
 export const shapes = (key, flip) => mesh(key, flip);
 export const L = a => a.map((t, i) => `<span class="ln"><span style="--i:${i}">${t}</span></span>`).join("");

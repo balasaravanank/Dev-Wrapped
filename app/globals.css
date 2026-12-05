@@ -239,8 +239,7 @@ html.lenis,html.lenis body{height:auto}
 .ch-in.two .d.l{font-size:clamp(48px,min(6.1vw,14vh),130px)}
 @media(max-width:700px){.ghost2.snd-btn{display:inline-flex;padding:0 11px}.snd-btn .t{display:none}.ch-in.two .d.l{font-size:clamp(56px,11.5vw,188px)}}
 
-/* ---- v5.3: live mesh gradient with textures. Transform and opacity only; paused off screen. ----
-   Remove grain: delete the .tx.grain rule. Remove a texture: delete its element in lib/builders.ts (mesh()). */
+/* v5.3 live mesh gradient. Transform and opacity only; paused off screen. No textures. */
 .mesh{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;opacity:0;transition:opacity 1.2s var(--ease) .1s;--lc:rgba(255,255,255,.55);--dc:rgba(255,255,255,.28);--sk:rgba(255,255,255,.3)}
 .mesh.lt{--lc:rgba(10,10,10,.28);--dc:rgba(10,10,10,.2);--sk:rgba(255,255,255,.42)}
 .mesh.flip{transform:scaleX(-1)}
@@ -261,22 +260,9 @@ html.lenis,html.lenis body{height:auto}
 @keyframes f5{from{transform:translate3d(-12vw,-8vh,0) rotate(0) scale(.85)}to{transform:translate3d(30vw,22vh,0) rotate(60deg) scale(1.25)}}
 @keyframes f6{from{transform:translate3d(10vw,10vh,0) rotate(30deg) scale(1.2)}to{transform:translate3d(-34vw,-26vh,0) rotate(-40deg) scale(.85)}}
 @keyframes fade{from{opacity:0}to{opacity:.95}}
-/* textures */
-.tx{pointer-events:none}
-.tx.dots{inset:-80px;background-image:radial-gradient(var(--dc) 1.2px,transparent 1.9px);background-size:8px 8px;-webkit-mask-image:linear-gradient(115deg,transparent 8%,#000 48%,transparent 88%);mask-image:linear-gradient(115deg,transparent 8%,#000 48%,transparent 88%);animation:dots 14s linear infinite;animation-play-state:paused}
-@keyframes dots{from{transform:translate3d(0,0,0)}to{transform:translate3d(80px,-80px,0)}}
-.tx.waves{left:0;right:0;top:18%;height:64%;-webkit-mask-image:linear-gradient(180deg,transparent,#000 25%,#000 75%,transparent);mask-image:linear-gradient(180deg,transparent,#000 25%,#000 75%,transparent);animation:bob 9s ease-in-out infinite alternate;animation-play-state:paused}
-.tx.waves i{position:absolute;left:0;top:0;bottom:0;width:calc(100% + 600px);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='400'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.3'%3E%3Cpath d='M0,60 Q150,-10 300,60 T600,60'/%3E%3Cpath d='M0,110 Q150,20 300,110 T600,110'/%3E%3Cpath d='M0,160 Q150,50 300,160 T600,160'/%3E%3Cpath d='M0,210 Q150,110 300,210 T600,210'/%3E%3Cpath d='M0,260 Q150,175 300,260 T600,260'/%3E%3Cpath d='M0,310 Q150,240 300,310 T600,310'/%3E%3Cpath d='M0,360 Q150,305 300,360 T600,360'/%3E%3C/g%3E%3C/svg%3E") repeat-x 0 50%/600px 100%;animation:wave 22s linear infinite;animation-play-state:paused}
-.mesh:not(.lt) .tx.waves i{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='400'%3E%3Cg fill='none' stroke='%23fff' stroke-width='1.3'%3E%3Cpath d='M0,60 Q150,-10 300,60 T600,60'/%3E%3Cpath d='M0,110 Q150,20 300,110 T600,110'/%3E%3Cpath d='M0,160 Q150,50 300,160 T600,160'/%3E%3Cpath d='M0,210 Q150,110 300,210 T600,210'/%3E%3Cpath d='M0,260 Q150,175 300,260 T600,260'/%3E%3Cpath d='M0,310 Q150,240 300,310 T600,310'/%3E%3Cpath d='M0,360 Q150,305 300,360 T600,360'/%3E%3C/g%3E%3C/svg%3E")}
-@keyframes wave{from{transform:translate3d(0,0,0)}to{transform:translate3d(-600px,0,0)}}
-@keyframes bob{from{transform:translate3d(0,-4%,0) scaleY(.92)}to{transform:translate3d(0,5%,0) scaleY(1.12)}}
-.tx.streak{top:-25%;bottom:-25%;left:-50%;width:40%;background:linear-gradient(90deg,transparent,var(--sk),transparent);transform:translate3d(0,0,0) skewX(-20deg);animation:streak 10s ease-in-out infinite;animation-play-state:paused}
-@keyframes streak{0%{transform:translate3d(0,0,0) skewX(-20deg);opacity:0}15%{opacity:1}70%{opacity:.8}100%{transform:translate3d(420%,0,0) skewX(-20deg);opacity:0}}
-.live .mesh .tx,.live .mesh .tx i{animation-play-state:running}
-.tx.grain{inset:0;opacity:.9;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.14'/%3E%3C/svg%3E")}
-@media(prefers-reduced-motion:reduce){.mesh,.mesh *{animation:none!important}.mesh .b5,.mesh .b6{opacity:.6}.tx.streak{display:none}}
-.static .mesh{opacity:1!important;transition:none!important}.static .mesh *{animation:none!important}.static .mesh .b5,.static .mesh .b6{opacity:.6}.static .tx.streak{display:none}
-.tx.waves{opacity:.4}.mesh:not(.lt) .tx.waves{opacity:.35}
+@media(prefers-reduced-motion:reduce){.mesh,.mesh *{animation:none!important}.mesh .b5,.mesh .b6{opacity:.6}}
+.static .mesh{opacity:1!important;transition:none!important}.static .mesh *{animation:none!important}.static .mesh .b5,.static .mesh .b6{opacity:.6}
+
 
 /* ---------- v6 slide deck ---------- */
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
@@ -300,3 +286,18 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .sbtns .cta[disabled]{opacity:.6}
 .deck .priv{margin-top:10px;font-size:13px}
 @media(max-width:900px){.deck .mesh .b5,.deck .mesh .b6{display:none}}
+
+/* ---------- v6.1 bolder live mesh: bigger travel, faster, colours crossfade. transform + opacity only ---------- */
+@media(max-width:900px){.deck .mesh .b5,.deck .mesh .b6{display:block}}
+.b1{animation-duration:9s}.b2{animation-duration:11s}.b3{animation-duration:8s}.b4{animation-duration:10s}
+.b5{animation-name:f5,fade;animation-duration:12s,7s}.b6{animation-name:f6,fade;animation-duration:10s,6s;animation-delay:0s,-3s}
+@keyframes f1{from{transform:translate3d(-14vw,-10vh,0) rotate(-20deg) scale(.7)}50%{transform:translate3d(52vw,28vh,0) rotate(34deg) scale(1.35)}to{transform:translate3d(14vw,52vh,0) rotate(70deg) scale(.85)}}
+@keyframes f2{from{transform:translate3d(14vw,10vh,0) rotate(14deg) scale(1.2)}50%{transform:translate3d(-52vw,-30vh,0) rotate(-38deg) scale(.72)}to{transform:translate3d(-10vw,-56vh,0) rotate(-70deg) scale(1.3)}}
+@keyframes f3{from{transform:translate3d(16vw,-4vh,0) rotate(28deg) scale(.8)}50%{transform:translate3d(-48vw,36vh,0) rotate(-24deg) scale(1.4)}to{transform:translate3d(-14vw,64vh,0) rotate(-60deg) scale(.75)}}
+@keyframes f4{from{transform:translate3d(-14vw,8vh,0) rotate(-12deg) scale(1.25)}50%{transform:translate3d(46vw,-36vh,0) rotate(40deg) scale(.7)}to{transform:translate3d(74vw,-10vh,0) rotate(70deg) scale(1.2)}}
+@keyframes f5{from{transform:translate3d(-20vw,-14vh,0) rotate(0) scale(.75)}to{transform:translate3d(46vw,34vh,0) rotate(80deg) scale(1.4)}}
+@keyframes f6{from{transform:translate3d(16vw,16vh,0) rotate(40deg) scale(1.3)}to{transform:translate3d(-50vw,-38vh,0) rotate(-56deg) scale(.75)}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.themes{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.themes button{width:34px;height:34px;border-radius:10px;border:2px solid rgba(0,0,0,.18);cursor:pointer;padding:0}
+.themes button.on{outline:3px solid var(--ink,#0a0a0a);outline-offset:2px}

@@ -7,7 +7,7 @@ import {
   loadGitHub, loadLeetCode, loadCodeforces, loadGitLab, loadStackOverflow, loadHuggingFace,
 } from "@/lib/builders";
 import { landingScreen, loadingScreen, errorScreen } from "@/lib/screens";
-import { SHARE, FORMATS, canShareFiles, type Format } from "@/lib/share";
+import { SHARE, FORMATS, THEMES, canShareFiles, type Format } from "@/lib/share";
 import * as sfx from "@/lib/sound";
 
 type Chapter = { title: string; key: string; style: string; html: string };
@@ -77,15 +77,16 @@ const Slide = memo(function Slide({ c, i, dir, reduce, onMount }: { c: Chapter; 
 /** Format chooser with a live preview, Download and Share. */
 function SharePanel({ data, url }: { data: any; url: string }) {
   const [fmt, setFmt] = useState<Format>("story");
+  const [theme, setTheme] = useState("green");
   const [can, setCan] = useState(false);
   const [busy, setBusy] = useState("");
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => setCan(canShareFiles()), []);
   useEffect(() => {
     let dead = false;
-    (async () => { await SHARE.fontsReady(); if (dead || !box.current) return; const cv = SHARE.render(data, fmt); cv.setAttribute("aria-label", `${FORMATS[fmt].label} preview`); box.current.replaceChildren(cv); dispatchEvent(new Event("dw-fit")); })();
+    (async () => { await SHARE.fontsReady(); if (dead || !box.current) return; const cv = SHARE.render(data, fmt, theme); cv.setAttribute("aria-label", `${FORMATS[fmt].label} preview`); box.current.replaceChildren(cv); dispatchEvent(new Event("dw-fit")); })();
     return () => { dead = true; };
-  }, [data, fmt]);
+  }, [data, fmt, theme]);
   const F = FORMATS[fmt];
   return (
     <div className="sheet">
@@ -95,9 +96,15 @@ function SharePanel({ data, url }: { data: any; url: string }) {
         ))}
       </div>
       <div className="pv" ref={box} style={{ aspectRatio: `${F.W} / ${F.H}` }} />
+      <div className="themes" role="radiogroup" aria-label="Card colour">
+        {THEMES.map((t) => (
+          <button key={t.id} role="radio" aria-checked={theme === t.id} aria-label={t.name} title={t.name} className={theme === t.id ? "on" : ""} onClick={() => setTheme(t.id)}
+            style={{ background: `radial-gradient(120% 120% at 15% 10%, ${t.wash[0]}, transparent 60%), radial-gradient(120% 120% at 90% 90%, ${t.wash[1]}, transparent 65%), ${t.base}` }} />
+        ))}
+      </div>
       <div className="sbtns">
-        <button className="cta" disabled={!!busy} onClick={async () => { setBusy("d"); try { await SHARE.download(data, fmt); } finally { setBusy(""); } }}>Download</button>
-        {can && <button className="cta ghost" disabled={!!busy} onClick={async () => { setBusy("s"); try { await SHARE.share(data, fmt, url); } catch {} finally { setBusy(""); } }}>Share</button>}
+        <button className="cta" disabled={!!busy} onClick={async () => { setBusy("d"); try { await SHARE.download(data, fmt, theme); } finally { setBusy(""); } }}>Download</button>
+        {can && <button className="cta ghost" disabled={!!busy} onClick={async () => { setBusy("s"); try { await SHARE.share(data, fmt, url, theme); } catch {} finally { setBusy(""); } }}>Share</button>}
       </div>
     </div>
   );
