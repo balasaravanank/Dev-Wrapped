@@ -57,13 +57,23 @@ export const BG = { green: "#1ed760", black: "#0a0a0a", orange: "#ff6a2b", lav: 
 export const CYCLE = ["black", "orange", "lav", "blue", "pink", "yellow", "cream"];
 
 
-// soft layered gradient wash under the shapes: three radial blobs, no blur filter, animated with transform only
+// Live mesh background. Colours: 4 base blobs + 2 crossfading accent blobs. Textures: halftone dots, flowing wave lines, a light streak, grain.
+// Everything animates with transform or opacity only and pauses when the chapter is off screen.
 const MESH = {
-  green: ["#b9ffd2", "#0fae4b", "#eaffd8", "#5fe0c2"], black: ["#12315a", "#2b1458", "#0c4a4f", "#3a1d5e"], orange: ["#ffd0a8", "#ff7a3d", "#ffb3c7", "#ffe9b0"],
-  lav: ["#ffffff", "#a58cff", "#ffc2e0", "#bfe3ff"], blue: ["#5a73ff", "#0b1a8c", "#7a5cff", "#0a2a6b"], pink: ["#ffe6f1", "#ff7fb9", "#ffd6a5", "#d9c2ff"],
-  yellow: ["#fff6b0", "#ffb23d", "#ffd1e0", "#ffffff"], cream: ["#ffffff", "#ffd2b8", "#cfe3ff", "#f5d9ff"]
+  green: ["#b9ffd2", "#0fae4b", "#eaffd8", "#5fe0c2", "#d8ffb0", "#12b890", "lt"],
+  black: ["#12315a", "#2b1458", "#0c4a4f", "#3a1d5e", "#0f4f8a", "#6a2a9a", "dk"],
+  orange: ["#ffd0a8", "#ff7a3d", "#ffb3c7", "#ffe9b0", "#ffc6c0", "#ff4f6a", "lt"],
+  lav: ["#ffffff", "#a58cff", "#ffc2e0", "#bfe3ff", "#ffe6f7", "#7f6bff", "lt"],
+  blue: ["#5a73ff", "#0b1a8c", "#7a5cff", "#0a2a6b", "#2a7bff", "#4a2a9a", "dk"],
+  pink: ["#ffe6f1", "#ff7fb9", "#ffd6a5", "#d9c2ff", "#fff0d8", "#ff5f9a", "lt"],
+  yellow: ["#fff6b0", "#ffb23d", "#ffd1e0", "#ffffff", "#ffe8b0", "#ff8a3d", "lt"],
+  cream: ["#ffffff", "#ffd2b8", "#cfe3ff", "#f5d9ff", "#fff0e0", "#ffc0d8", "lt"]
 };
-const mesh = (key, flip) => { const m = MESH[key] || MESH.green; return `<div class="mesh${flip ? " flip" : ""}" style="--m1:${m[0]};--m2:${m[1]};--m3:${m[2]};--m4:${m[3]}"></div>`; };
+const mesh = (key, flip) => {
+  const m = MESH[key] || MESH.green;
+  const vars = m.slice(0, 6).map((c, k) => `--m${k + 1}:${c}`).join(";");
+  return `<div class="mesh ${m[6]}${flip ? " flip" : ""}" style="${vars}" aria-hidden="true"><i class="b b1"></i><i class="b b2"></i><i class="b b3"></i><i class="b b4"></i><i class="b b5"></i><i class="b b6"></i><i class="tx dots"></i><i class="tx waves"><i></i></i><i class="tx streak"></i><i class="tx grain"></i></div>`;
+};
 export const shapes = (key, flip) => mesh(key, flip);
 export const L = a => a.map((t, i) => `<span class="ln"><span style="--i:${i}">${t}</span></span>`).join("");
 // odometer numeral: each digit is a column that rolls into place (transform only)

@@ -4,7 +4,7 @@ Your year in code as a shareable, Spotify-Wrapped-style story. Type a GitHub use
 
 Platforms: GitHub, LeetCode, Codeforces, GitLab, Stack Overflow, Hugging Face. Chapters are built only for the platforms you enter.
 
-Backgrounds: soft mesh gradients per chapter (CSS radial gradients on two layers that drift in opposite directions, transform only). No shapes. A very light grain is part of the `.mesh` rule in `app/globals.css`; delete the first `url(...)` line there to remove it.
+Backgrounds: a live mesh gradient per chapter (6 soft gradient blobs that flow, rotate and crossfade colour) with light textures on top: halftone dots, flowing wave lines, a soft light streak and grain. No shapes. Everything is CSS, transform and opacity only, and pauses when the chapter is off screen. To remove grain, delete the `.tx.grain` rule in `app/globals.css`; to remove another texture, delete its element in `mesh()` in `lib/builders.ts`.
 
 Stack: Next.js (App Router), TypeScript, Tailwind CSS 4, Framer Motion, Lenis. Sound is synthesized with Web Audio, so there are no audio files.
 

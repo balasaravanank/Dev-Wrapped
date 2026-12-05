@@ -239,20 +239,41 @@ html.lenis,html.lenis body{height:auto}
 .ch-in.two .d.l{font-size:clamp(48px,min(6.1vw,14vh),130px)}
 @media(max-width:700px){.ghost2.snd-btn{display:inline-flex;padding:0 11px}.snd-btn .t{display:none}.ch-in.two .d.l{font-size:clamp(56px,11.5vw,188px)}}
 
-/* ---- v5.2: soft mesh gradients (no shapes). Two layers drift in opposite directions, transform only.
-   Grain: delete the first url(...) line in .mesh to remove it. ---- */
-.mesh{position:absolute;inset:-14%;z-index:0;pointer-events:none;opacity:0;transition:opacity 1.4s var(--ease) .1s;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.14'/%3E%3C/svg%3E"),
-    radial-gradient(60% 54% at 16% 22%,var(--m1),transparent 74%),
-    radial-gradient(56% 58% at 88% 78%,var(--m2),transparent 74%)}
-.mesh::after{content:"";position:absolute;inset:0;
-  background:radial-gradient(52% 48% at 70% 12%,var(--m3),transparent 72%),radial-gradient(50% 52% at 10% 86%,var(--m4),transparent 72%)}
+/* ---- v5.3: live mesh gradient with textures. Transform and opacity only; paused off screen. ----
+   Remove grain: delete the .tx.grain rule. Remove a texture: delete its element in lib/builders.ts (mesh()). */
+.mesh{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;opacity:0;transition:opacity 1.2s var(--ease) .1s;--lc:rgba(255,255,255,.55);--dc:rgba(255,255,255,.28);--sk:rgba(255,255,255,.3)}
+.mesh.lt{--lc:rgba(10,10,10,.28);--dc:rgba(10,10,10,.2);--sk:rgba(255,255,255,.42)}
 .mesh.flip{transform:scaleX(-1)}
-.in .mesh{opacity:1;animation:wash 26s ease-in-out infinite alternate;animation-play-state:paused}
-.in .mesh::after{animation:wash2 32s ease-in-out infinite alternate;animation-play-state:inherit}
-.live.in .mesh,.live.in .mesh::after{animation-play-state:running}
-@keyframes wash{from{translate:-4% -3%;scale:1}to{translate:5% 4%;scale:1.16}}
-@keyframes wash2{from{translate:5% 4%;rotate:0deg;scale:1.12}to{translate:-5% -4%;rotate:8deg;scale:1}}
-@media(prefers-reduced-motion:reduce){.mesh{transition:none}.in .mesh,.in .mesh::after{animation:none}}
-.static .mesh{opacity:1!important;transition:none!important;animation:none!important}.static .mesh::after{animation:none!important}
+.in .mesh{opacity:1}
+.mesh .b,.mesh .tx{position:absolute;display:block}
+.mesh .b{will-change:auto;animation-play-state:paused;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}
+.live .mesh .b{will-change:transform;animation-play-state:running}
+.b1{left:-25%;top:-30%;width:95vmax;height:62vmax;background:radial-gradient(closest-side,var(--m1),transparent);animation-name:f1;animation-duration:15s}
+.b2{right:-30%;bottom:-35%;width:100vmax;height:66vmax;background:radial-gradient(closest-side,var(--m2),transparent);animation-name:f2;animation-duration:19s}
+.b3{right:-15%;top:-40%;width:80vmax;height:54vmax;background:radial-gradient(closest-side,var(--m3),transparent);animation-name:f3;animation-duration:13s}
+.b4{left:-20%;bottom:-40%;width:85vmax;height:56vmax;background:radial-gradient(closest-side,var(--m4),transparent);animation-name:f4;animation-duration:17s}
+.b5{left:10%;top:5%;width:75vmax;height:48vmax;background:radial-gradient(closest-side,var(--m5),transparent);opacity:0;animation-name:f5,fade;animation-duration:21s,11s}
+.b6{right:5%;bottom:0;width:70vmax;height:46vmax;background:radial-gradient(closest-side,var(--m6),transparent);opacity:0;animation-name:f6,fade;animation-duration:18s,9s;animation-delay:0s,-4s}
+@keyframes f1{from{transform:translate3d(-6vw,-4vh,0) rotate(-14deg) scale(.8)}50%{transform:translate3d(34vw,18vh,0) rotate(22deg) scale(1.2)}to{transform:translate3d(8vw,36vh,0) rotate(48deg) scale(.95)}}
+@keyframes f2{from{transform:translate3d(8vw,6vh,0) rotate(10deg) scale(1.1)}50%{transform:translate3d(-34vw,-20vh,0) rotate(-26deg) scale(.82)}to{transform:translate3d(-6vw,-38vh,0) rotate(-50deg) scale(1.2)}}
+@keyframes f3{from{transform:translate3d(10vw,-2vh,0) rotate(20deg) scale(.9)}50%{transform:translate3d(-30vw,24vh,0) rotate(-16deg) scale(1.25)}to{transform:translate3d(-8vw,46vh,0) rotate(-44deg) scale(.85)}}
+@keyframes f4{from{transform:translate3d(-8vw,4vh,0) rotate(-8deg) scale(1.15)}50%{transform:translate3d(30vw,-24vh,0) rotate(28deg) scale(.8)}to{transform:translate3d(52vw,-6vh,0) rotate(52deg) scale(1.1)}}
+@keyframes f5{from{transform:translate3d(-12vw,-8vh,0) rotate(0) scale(.85)}to{transform:translate3d(30vw,22vh,0) rotate(60deg) scale(1.25)}}
+@keyframes f6{from{transform:translate3d(10vw,10vh,0) rotate(30deg) scale(1.2)}to{transform:translate3d(-34vw,-26vh,0) rotate(-40deg) scale(.85)}}
+@keyframes fade{from{opacity:0}to{opacity:.95}}
+/* textures */
+.tx{pointer-events:none}
+.tx.dots{inset:-80px;background-image:radial-gradient(var(--dc) 1.2px,transparent 1.9px);background-size:8px 8px;-webkit-mask-image:linear-gradient(115deg,transparent 8%,#000 48%,transparent 88%);mask-image:linear-gradient(115deg,transparent 8%,#000 48%,transparent 88%);animation:dots 14s linear infinite;animation-play-state:paused}
+@keyframes dots{from{transform:translate3d(0,0,0)}to{transform:translate3d(80px,-80px,0)}}
+.tx.waves{left:0;right:0;top:18%;height:64%;-webkit-mask-image:linear-gradient(180deg,transparent,#000 25%,#000 75%,transparent);mask-image:linear-gradient(180deg,transparent,#000 25%,#000 75%,transparent);animation:bob 9s ease-in-out infinite alternate;animation-play-state:paused}
+.tx.waves i{position:absolute;left:0;top:0;bottom:0;width:calc(100% + 600px);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='400'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.3'%3E%3Cpath d='M0,60 Q150,-10 300,60 T600,60'/%3E%3Cpath d='M0,110 Q150,20 300,110 T600,110'/%3E%3Cpath d='M0,160 Q150,50 300,160 T600,160'/%3E%3Cpath d='M0,210 Q150,110 300,210 T600,210'/%3E%3Cpath d='M0,260 Q150,175 300,260 T600,260'/%3E%3Cpath d='M0,310 Q150,240 300,310 T600,310'/%3E%3Cpath d='M0,360 Q150,305 300,360 T600,360'/%3E%3C/g%3E%3C/svg%3E") repeat-x 0 50%/600px 100%;animation:wave 22s linear infinite;animation-play-state:paused}
+.mesh:not(.lt) .tx.waves i{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='400'%3E%3Cg fill='none' stroke='%23fff' stroke-width='1.3'%3E%3Cpath d='M0,60 Q150,-10 300,60 T600,60'/%3E%3Cpath d='M0,110 Q150,20 300,110 T600,110'/%3E%3Cpath d='M0,160 Q150,50 300,160 T600,160'/%3E%3Cpath d='M0,210 Q150,110 300,210 T600,210'/%3E%3Cpath d='M0,260 Q150,175 300,260 T600,260'/%3E%3Cpath d='M0,310 Q150,240 300,310 T600,310'/%3E%3Cpath d='M0,360 Q150,305 300,360 T600,360'/%3E%3C/g%3E%3C/svg%3E")}
+@keyframes wave{from{transform:translate3d(0,0,0)}to{transform:translate3d(-600px,0,0)}}
+@keyframes bob{from{transform:translate3d(0,-4%,0) scaleY(.92)}to{transform:translate3d(0,5%,0) scaleY(1.12)}}
+.tx.streak{top:-25%;bottom:-25%;left:-50%;width:40%;background:linear-gradient(90deg,transparent,var(--sk),transparent);transform:translate3d(0,0,0) skewX(-20deg);animation:streak 10s ease-in-out infinite;animation-play-state:paused}
+@keyframes streak{0%{transform:translate3d(0,0,0) skewX(-20deg);opacity:0}15%{opacity:1}70%{opacity:.8}100%{transform:translate3d(420%,0,0) skewX(-20deg);opacity:0}}
+.live .mesh .tx,.live .mesh .tx i{animation-play-state:running}
+.tx.grain{inset:0;opacity:.9;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.14'/%3E%3C/svg%3E")}
+@media(prefers-reduced-motion:reduce){.mesh,.mesh *{animation:none!important}.mesh .b5,.mesh .b6{opacity:.6}.tx.streak{display:none}}
+.static .mesh{opacity:1!important;transition:none!important}.static .mesh *{animation:none!important}.static .mesh .b5,.static .mesh .b6{opacity:.6}.static .tx.streak{display:none}
+.tx.waves{opacity:.4}.mesh:not(.lt) .tx.waves{opacity:.35}
