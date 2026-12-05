@@ -238,3 +238,17 @@ html.lenis,html.lenis body{height:auto}
 
 .ch-in.two .d.l{font-size:clamp(48px,min(6.1vw,14vh),130px)}
 @media(max-width:700px){.ghost2.snd-btn{display:inline-flex;padding:0 11px}.snd-btn .t{display:none}.ch-in.two .d.l{font-size:clamp(56px,11.5vw,188px)}}
+
+/* ---- v5.1: soft gradient wash + very light grain (delete the grain line in .mesh to remove it) ---- */
+.mesh{position:absolute;inset:-12%;z-index:0;pointer-events:none;opacity:0;transition:opacity 1.4s var(--ease) .1s;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E"),
+    radial-gradient(62% 52% at 18% 24%,var(--m1),transparent 72%),
+    radial-gradient(58% 58% at 86% 74%,var(--m2),transparent 72%),
+    radial-gradient(46% 46% at 62% 8%,var(--m3),transparent 72%)}
+.mesh.flip{transform:scaleX(-1)}
+.in .mesh{opacity:.85;animation:wash 24s ease-in-out infinite alternate;animation-play-state:paused}
+.live.in .mesh{animation-play-state:running}
+@keyframes wash{from{translate:-3% -2%;scale:1}to{translate:4% 3%;scale:1.14}}
+@media(prefers-reduced-motion:reduce){.mesh{transition:none}.in .mesh{animation:none}}
+.static .mesh{opacity:.85!important;transition:none!important;animation:none!important}

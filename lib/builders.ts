@@ -87,7 +87,14 @@ const shapes0 = (key, flip) => (SHAPES[key] || []).map(([k, c, x, y, s, r, an, d
   return `<div class="sh-o" style="--x:${X}%;--y:${y}%;--w:min(${s}vw,${(s * 9.6).toFixed(0)}px);--r0:${(flip ? -1 : 1) * (r + 40)}deg;--d:${dl}s;--p:${px}"><div class="sh k-${k} a-${an}" style="--c:${c};--rot:${r}deg;${k === "burst" ? "clip-path:" + BURST : ""}"></div></div>`;
 }).join("");
 
-export const shapes = (key, flip) => bands(key, flip) + shapes0(key, flip);
+// soft layered gradient wash under the shapes: three radial blobs, no blur filter, animated with transform only
+const MESH = {
+  green: ["#8dffb8", "#0e9a41", "#d9ffe6"], black: ["#22328f", "#4a2380", "#0f4a45"], orange: ["#ffc29a", "#e8501a", "#ffe08a"],
+  lav: ["#ffffff", "#8f78ff", "#ffb8dc"], blue: ["#8a9cff", "#0e1c9a", "#c3b6ff"], pink: ["#ffe3f0", "#ff5fa6", "#ffd27a"],
+  yellow: ["#fff4a8", "#ff9f1a", "#ffffff"], cream: ["#ffffff", "#ffc9a8", "#cfe0ff"]
+};
+const mesh = (key, flip) => { const m = MESH[key] || MESH.green; return `<div class="mesh${flip ? " flip" : ""}" style="--m1:${m[0]};--m2:${m[1]};--m3:${m[2]}"></div>`; };
+export const shapes = (key, flip) => mesh(key, flip) + bands(key, flip) + shapes0(key, flip);
 export const L = a => a.map((t, i) => `<span class="ln"><span style="--i:${i}">${t}</span></span>`).join("");
 // odometer numeral: each digit is a column that rolls into place (transform only)
 export const N = (v, cls) => {
