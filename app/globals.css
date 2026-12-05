@@ -206,6 +206,7 @@ details.more summary em{font-style:normal;font-weight:500;color:var(--mid);font-
 .sinfo{display:grid;gap:1px;min-width:0}
 .sn{font-weight:700;font-size:15px}.sh2{color:var(--mid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-size:13px}.ss{font-size:13px;font-weight:700;opacity:.7;white-space:nowrap}
 .status .ok .ss{opacity:1;color:color-mix(in srgb,var(--fg) 70%,#1ed760)}.status .bad .ss{opacity:1;color:#b3002d}
+@media(max-width:600px){.status li{grid-template-columns:12px 1fr;gap:10px;padding:11px 14px;row-gap:0;flex-wrap:wrap}.status li .ss{grid-column:2;font-size:12px;margin-top:2px}.sn{font-size:14px}}
 @keyframes blink{50%{opacity:1}}
 .errs{padding-left:18px;display:grid;gap:10px;font-weight:500;margin-bottom:8px}
 @media(prefers-reduced-motion:reduce){.ch::before{clip-path:circle(150%)!important;transition:none!important}.sh-o{opacity:1!important;transform:none!important;transition:none!important}.sh{animation:none!important}.col{transform:translateY(calc((10 + var(--d))*-.9em))!important;transition:none!important}.chart .line{stroke-dashoffset:0!important;transition:none!important}.chart .dot{opacity:1!important}}
