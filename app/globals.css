@@ -301,3 +301,9 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .themes{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .themes button{width:34px;height:34px;border-radius:10px;border:2px solid rgba(0,0,0,.18);cursor:pointer;padding:0}
 .themes button.on{outline:3px solid var(--ink,#0a0a0a);outline-offset:2px}
+
+/* ---------- v6.2 no clipped glyphs: reveal masks clip only vertically; digits get side room ---------- */
+.ln{overflow:visible;clip-path:inset(-.06em -60vw -.16em -60vw);padding:.06em 0 .16em;margin:-.06em 0 -.16em}
+.dg{overflow:visible;clip-path:inset(0 -.14em)}
+.in .col{transition:transform 1.5s cubic-bezier(.2,.8,.2,1);transition-delay:calc(.2s + var(--i)*.1s)}
+.deck .slide .ln>span,.deck .slide .rv{will-change:transform,opacity}

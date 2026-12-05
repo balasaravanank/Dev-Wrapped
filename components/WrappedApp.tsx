@@ -60,8 +60,8 @@ const Slide = memo(function Slide({ c, i, dir, reduce, onMount }: { c: Chapter; 
     if (!still && scope.current) {
       const q = (s: string) => Array.from((scope.current as HTMLElement).querySelectorAll(s) as NodeListOf<HTMLElement>);
       const ln = q(".ln>span"), rv = q(".rv");
-      if (ln.length) animate(ln, { y: ["108%", "0%"] }, { duration: 0.95, ease: [0.22, 1, 0.36, 1], delay: stagger(0.085, { startDelay: 0.32 }) });
-      if (rv.length) animate(rv, { opacity: [0, 1], y: [28, 0] }, { duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: stagger(0.07, { startDelay: 0.55 }) });
+      if (ln.length) animate(ln, { y: ["108%", "0%"] }, { duration: 1.15, ease: [0.16, 1, 0.3, 1], delay: stagger(0.1, { startDelay: 0.3 }) });
+      if (rv.length) animate(rv, { opacity: [0, 1], y: [24, 0] }, { duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: stagger(0.075, { startDelay: 0.55 }) });
     }
     const t = setTimeout(() => el?.classList.add("in"), still ? 0 : 280);
     return () => { clearTimeout(t); ro.disconnect(); removeEventListener("dw-fit", again); if (sheet) onMount?.(null, sheet); };
@@ -110,14 +110,14 @@ function SharePanel({ data, url }: { data: any; url: string }) {
   );
 }
 
-const SoundBtn = ({ on, toggle, cls }: { on: boolean; toggle: () => void; cls: string }) => (
+const SoundBtn = ({ on, toggle, cls, ready }: { on: boolean; toggle: () => void; cls: string; ready: boolean }) => (
   <button className={cls} onClick={toggle} aria-pressed={on} aria-label={on ? "Mute sound" : "Turn sound on"} title={on ? "Mute sound" : "Turn sound on"}>
     <span className="snd">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M11 5 6 9H3v6h3l5 4z" />
         {on ? <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /> : <path d="m16 9 5 6m0-6-5 6" />}
       </svg>
-      <span className="t">{on ? "Sound on" : "Sound off"}</span>
+      <span className="t">{on ? (ready ? "Sound on" : "Tap for sound") : "Sound off"}</span>
     </span>
   </button>
 );
@@ -126,6 +126,7 @@ export default function WrappedApp() {
   const [view, setView] = useState<View | null>(null);
   const [soundOn, setSoundOn] = useState(true);
   const [cur, setCur] = useState(0);
+  const [audioReady, setAudioReady] = useState(false);
   const [toast, setToast] = useState("");
   const dirRef = useRef(1);
   const [sheetEl, setSheetEl] = useState<HTMLElement | null>(null);
@@ -137,11 +138,12 @@ export default function WrappedApp() {
   useEffect(() => {
     setSoundOn(sfx.loadPref());
     const unlock = () => sfx.unlock();
-    addEventListener("pointerdown", unlock, { once: true });
-    addEventListener("keydown", unlock, { once: true });
-    return () => { removeEventListener("pointerdown", unlock); removeEventListener("keydown", unlock); };
+    const evs = ["pointerdown", "touchend", "click", "keydown"];
+    evs.forEach((e) => addEventListener(e, unlock, { passive: true }));
+    const off = sfx.onState(() => setAudioReady(sfx.state() === "running"));
+    return () => { evs.forEach((e) => removeEventListener(e, unlock)); off(); };
   }, []);
-  const toggleSound = () => { const n = !soundOn; setSoundOn(n); sfx.setOn(n); if (n) setTimeout(sfx.pop, 80); };
+  const toggleSound = () => { if (soundOn && sfx.state() !== "running") { sfx.unlock(); sfx.blip(); return; } const n = !soundOn; setSoundOn(n); sfx.setOn(n); if (n) sfx.blip(); };
 
   // ---------- routing ----------
   const go = useCallback((url: string) => { history.pushState(null, "", url); route(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -276,7 +278,7 @@ export default function WrappedApp() {
     const er = f.querySelector("#err")!; const { o, bad } = readForm(f);
     if (bad.length) { const p = bad[0]; er.textContent = `That doesn't look like a ${p.name} ${p.k === "so" ? "profile link or ID" : "username"}. Try something like ${p.ex}.`; (f.elements.namedItem(p.k) as HTMLInputElement).focus(); if (p.k !== "gh") (f.querySelector("details") as HTMLDetailsElement).open = true; return; }
     if (!Object.keys(o).length) { er.textContent = "Add at least one username to get started."; return; }
-    setTimeout(sfx.pop, 40);
+    sfx.pop();
     go(buildURL(o, view!.yr));
   };
   const onClick = (e: React.MouseEvent) => {
@@ -317,14 +319,14 @@ export default function WrappedApp() {
                 onClick={() => goChapter(i)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); goChapter(i); } }} />
             ))}
           </nav>
-          <SoundBtn cls="pill ghost2 snd-btn" on={soundOn} toggle={toggleSound} />
+          <SoundBtn cls="pill ghost2 snd-btn" on={soundOn} toggle={toggleSound} ready={audioReady} />
           <button className="pill ghost2" onClick={copyLink}>Copy link</button>
           <button className="pill" onClick={openShare}>Share image</button>
         </header>
       ) : (
         <header className="hdr plain">
           <span className="brand">{BRAND}<span>Wrapped {yr}</span></span>
-          <SoundBtn cls="pill ghost2 snd-btn" on={soundOn} toggle={toggleSound} />
+          <SoundBtn cls="pill ghost2 snd-btn" on={soundOn} toggle={toggleSound} ready={audioReady} />
         </header>
       )}
       <main className={`deck${isStory ? " story" : ""}`}>
