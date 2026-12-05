@@ -365,8 +365,8 @@ export default function WrappedApp() {
             {autoOn ? <svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1h3.2v12H1zM7.8 1H11v12H7.8z" fill="currentColor" /></svg> : <svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path d="M1.5 1l9.5 6-9.5 6z" fill="currentColor" /></svg>}
           </button>
           <SoundBtn cls="pill ghost2 snd-btn" on={soundOn} toggle={toggleSound} ready={audioReady} />
-          <button className="pill ghost2" onClick={copyLink}>Copy link</button>
-          <button className="pill" onClick={openShare}>Share image</button>
+          <button className="pill" onClick={copyLink}>Copy link</button>
+          <button className="pill ghost2" onClick={openShare}>Share image</button>
         </header>
       ) : (
         <header className="hdr plain">
