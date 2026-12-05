@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 // If HTB starts requiring auth or blocks the server, this answers 502 and the platform shows as unavailable.
 const BASE = "https://labs.hackthebox.com/api/v4/";
 async function get(path: string) {
-  const r = await fetch(BASE + path, { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; dev-wrapped)" }, redirect: "manual" });
+  const r = await fetch(BASE + path, { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; dev-wrapped)" }, redirect: "manual", next: { revalidate: 1800 } });
   const ct = r.headers.get("content-type") || "";
   if (r.status === 404 || r.status === 400) return { status: 404 as const };
   if (r.status !== 200 || !ct.includes("json")) return { status: r.status || 502 };
