@@ -278,23 +278,7 @@ export function buildStory(inputs, R, errs, yr) {
   if (hf) platforms.push({ name: "Hugging Face", handle: inputs.hf, stats: [[String(hf.models || 0), "models"], [String(hf.datasets || 0), "datasets"], [String(hf.spaces || 0), "spaces"]] });
   if (htb) platforms.push({ name: "Hack The Box", handle: htb.name, stats: [[String(htb.systemOwns + htb.userOwns), "owns"], htb.ranking ? ["#" + fmt(htb.ranking), "global rank"] : null, [fmt(htb.points), "points"], htb.challenges != null ? [String(htb.challenges), "challenges"] : null].filter(Boolean) });
 
-  // Highlights card: the coding type comes from fixed rules on fetched GitHub numbers. Nothing is invented; thin data gives a neutral type or no type.
-  const hlType = (() => {
-    if (!gh || !gh.hasCal) return null;
-    const todayS = new Date().toISOString().slice(0, 10), daysSoFar = gh.days.filter(d => d.date <= todayS).length || 1;
-    const oss = (gh.oss || []).length, top = (gh.langList || [])[0], nRepo = gh.repoCount;
-    if (gh.total < 30) return { name: "Getting started", label: "Your year so far", why: `${gh.total} contributions so far in ${yr}` };
-    if (gh.best >= 14) return { name: "On a streak", label: "Your year so far", why: `Longest streak: ${gh.best} days in a row` };
-    if (gh.activeDays / daysSoFar >= 0.5) return { name: "Consistent", label: "Your year so far", why: `Active on ${gh.activeDays} of ${daysSoFar} days` };
-    if (oss >= 3) return { name: "Open source", label: "Your year so far", why: `${oss} pull requests to other people's projects` };
-    if (top && nRepo >= 2) return { name: top.name, label: "Your top language", why: `${top.n} of ${nRepo} repositories pushed to this year` };
-    return { name: "Shipping", label: "Your year so far", why: `${fmt(gh.total)} contributions in ${yr}` };
-  })();
-  const hlStats = gh && gh.hasCal
-    ? [[fmt(gh.total), "contributions"], [String(gh.best), "day streak"], [String(gh.activeDays), "active days"]]
-    : rest.slice(0, 3).map(f => [f[0], f[1].toLowerCase()]);
-  const hl = { type: hlType && hlType.name, label: hlType && hlType.label, why: hlType && hlType.why, stats: hlStats, avatar: gh ? gh.profile.avatar_url : "", seed: (inputs.gh || inputs.lc || inputs.cf || inputs.gl || inputs.hf || inputs.so || "x"), onlyGh: !!gh && have.length === 1 };
-  const shareData = { brand: BRAND, year: yr, handle: (inputs.gh || inputs.cf || inputs.gl || inputs.lc || inputs.hf || ""), name, total: primary[0], totalLabel: primary[1], stats: rest.slice(0, 4), days: heatDays, links, platforms, hl, year: yr };
+  const shareData = { brand: BRAND, year: yr, handle: (inputs.gh || inputs.cf || inputs.gl || inputs.lc || inputs.hf || ""), name, total: primary[0], totalLabel: primary[1], stats: rest.slice(0, 4), days: heatDays, links, platforms, year: yr };
 
   const intro = ["Intro", `<div class="ch-in"><div>${`<p class="kicker rv"><b>${yr}</b>${esc(BRAND)} Wrapped</p>`}<h1 class="d xl">${L([N(yr, "n yr"), "in code."])}</h1>${sub(`<b>${esc(name)}</b><br>${join(have.map(p => p.name))}, January 1 to <span style="white-space:nowrap">${esc(md(lastDay))}</span>.`)}</div></div>`];
   const skipped = PF.filter(p => errs[p.k]).map(p => errText(p, errs[p.k], inputs[p.k], yr));

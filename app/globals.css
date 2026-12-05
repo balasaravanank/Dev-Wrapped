@@ -348,5 +348,4 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .tip i{flex:none;width:16px;height:16px;border-radius:4px;background:#0a0a0a;color:#fff;font:700 11px/16px Switzer,system-ui,sans-serif;text-align:center;margin-top:1px}
 .tip b{font-weight:700;color:#0a0a0a}.tip a{color:#0a0a0a;font-weight:600;text-decoration:underline}
 @media(max-height:700px){.tip{margin:6px 0 8px;padding:6px 9px;font-size:12px}}
-.fmts.cards{margin-top:6px}.fmts.cards button{padding:8px 14px}
 .deck .form .pv-d{font-size:12.5px;line-height:1.35;color:var(--mid);margin-top:0}.deck .form .pv-d summary{font-weight:600}
