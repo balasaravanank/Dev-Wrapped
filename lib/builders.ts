@@ -24,7 +24,7 @@ const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 // ---------- platforms and input parsing ----------
 const pick = (re, valid) => s => { s = (s || "").trim().replace(/^@/, ""); if (!s) return ""; const m = s.match(re); const v = (m ? m[1] : s).replace(/\/+$/, ""); return valid.test(v) ? v : null; };
 export const PF = [
-  { k: "gh", name: "GitHub", ph: "octocat", ex: "octocat or github.com/octocat", parse: pick(/github\.com\/([^\/?#\s]+)/i, /^[A-Za-z0-9-]{1,39}$/), url: h => "https://github.com/" + h, short: h => "github.com/" + h },
+  { k: "gh", name: "GitHub", ph: "zeke", ex: "zeke or github.com/octocat", parse: pick(/github\.com\/([^\/?#\s]+)/i, /^[A-Za-z0-9-]{1,39}$/), url: h => "https://github.com/" + h, short: h => "github.com/" + h },
   { k: "lc", name: "LeetCode", ph: "username", ex: "leetcode.com/u/username", parse: pick(/leetcode\.(?:com|cn)\/(?:u\/)?([^\/?#\s]+)/i, /^[A-Za-z0-9_.-]{1,40}$/), url: h => "https://leetcode.com/u/" + h, short: h => "leetcode.com/u/" + h },
   { k: "cf", name: "Codeforces", ph: "handle", ex: "tourist or codeforces.com/profile/tourist", parse: pick(/codeforces\.com\/profile\/([^\/?#\s]+)/i, /^[A-Za-z0-9_.-]{3,40}$/), url: h => "https://codeforces.com/profile/" + h, short: h => "codeforces.com/profile/" + h },
   { k: "gl", name: "GitLab", ph: "username", ex: "gitlab.com/username", parse: pick(/gitlab\.com\/([^\/?#\s]+)/i, /^[A-Za-z0-9_.-]{1,100}$/), url: h => "https://gitlab.com/" + h, short: h => "gitlab.com/" + h },
