@@ -312,12 +312,15 @@ export default function WrappedApp() {
     if (bad.length) { const p = bad[0]; er.textContent = `That doesn't look like a ${p.name} ${p.k === "so" ? "profile link or ID" : "username"}. Try something like ${p.ex}.`; (f.elements.namedItem(p.k) as HTMLInputElement).focus(); if (p.k !== "gh") (f.querySelector("details") as HTMLDetailsElement).open = true; return; }
     if (!Object.keys(o).length) { er.textContent = "Add at least one username to get started."; return; }
     sfx.pop();
+    // clear cached data so a fresh fetch picks up GitHub private contribution changes
+    try { Object.keys(localStorage).filter(k => k.startsWith("cw4:")).forEach(k => localStorage.removeItem(k)); } catch {}
     go(buildURL(o, view!.yr));
   };
   const onClick = (e: React.MouseEvent) => {
     const t = e.target as HTMLElement;
     const a = t.closest("a,button") as HTMLElement | null; if (!a) return;
-    if (a.id === "demo") { e.preventDefault(); sfx.unlock(); go(a.getAttribute("href")!); }
+    if (a.id === "home") { e.preventDefault(); go("/"); }
+    else if (a.id === "demo") { e.preventDefault(); sfx.unlock(); go(a.getAttribute("href")!); }
     else if (a.id === "again") { e.preventDefault(); go("/" + (isStatic() ? "?static=1" : "")); }
     else if (a.id === "cp") copyLink();
     else if (a.id === "retry" && view?.t === "error") {
@@ -345,7 +348,7 @@ export default function WrappedApp() {
     <div onClick={onClick} onSubmit={onSubmit} onInput={onInput}>
       {isStory ? (
         <header className="hdr">
-          <span className="brand">{BRAND}<span>Wrapped {yr}</span></span>
+          <button id="home" className="brand">{BRAND}<span>Wrapped {yr}</span></button>
           <nav className={`segs${holdOn || !autoOn ? " hold" : ""}`} aria-label="Chapters">
             {chapters.map((c, i) => (
               <i key={i} role="link" tabIndex={0} aria-label={c.title} className={i === cur && running ? "run" : ""} onAnimationEnd={i === cur ? onSegEnd : undefined} style={{ "--p": i <= cur ? 1 : 0, "--d": `${dur}ms` } as any}
@@ -361,7 +364,7 @@ export default function WrappedApp() {
         </header>
       ) : (
         <header className="hdr plain">
-          <span className="brand">{BRAND}<span>Wrapped {yr}</span></span>
+          <button id="home" className="brand">{BRAND}<span>Wrapped {yr}</span></button>
           <SoundBtn cls="pill ghost2 snd-btn" on={soundOn} toggle={toggleSound} ready={audioReady} />
         </header>
       )}
