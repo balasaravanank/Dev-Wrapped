@@ -25,7 +25,7 @@ export function landingScreen(pre, err, yr) {
   <form class="card form rv" id="f" novalidate style="${card}">
     <h3>Start here<span>About 5 seconds</span></h3>
     ${field(PF[0], pre.gh, true)}
-    <p class="tip"><i aria-hidden="true">i</i><span><b>Count private work.</b> Turn on "Include private contributions on my profile" in <a href="https://github.com/settings/profile" target="_blank" rel="noopener">GitHub settings</a>. Totals then include it, with no repository names.</span></p>
+    <p class="tip"><i aria-hidden="true">i</i><span><b>Count private work.</b> Turn on "Include private contributions on my profile" in <a href="https://github.com/settings/profile" target="_blank" rel="noopener">GitHub settings</a>. Totals then include it, with no repository names. GitHub can take a few hours to update the graph after you enable it.</span></p>
     <details class="more"${openMore ? " open" : ""}><summary><span class="plus"></span>Add more platforms <em>optional</em></summary><div class="grid2">${more.map((p) => field(p, pre[p.k], false)).join("")}</div></details>
     <div class="act"><p class="err" id="err" role="alert">${esc(err || "")}</p>
     <button class="cta full" id="go" type="submit">Show my Wrapped</button>
@@ -36,9 +36,13 @@ export function landingScreen(pre, err, yr) {
 
 export function loadingScreen(inputs, yr) {
   const keys = PF.filter((p) => inputs[p.k]);
-  return shell("orange", `<div class="ch-in"><div>
+  return shell("orange", `<div class="ch-in two"><div>
 <p class="kicker rv"><b>${yr}</b>Reading public data</p><h2 class="d l">${L(["Building", "your year."])}</h2>
-<ul class="status rv">${keys.map((p) => `<li id="st-${p.k}" class="wait"><i></i><span class="sn">${p.name}</span><span class="sh2">${esc(inputs[p.k])}</span><span class="ss">Loading</span></li>`).join("")}</ul></div></div>`);
+<p class="sub rv mute">Fetching live data from ${keys.length === 1 ? keys[0].name : `${keys.length} platforms`}. Takes about 5 seconds.</p>
+</div><div class="rcol">
+<div class="card rv ld-card"><h3>Fetching data<span>${keys.length} ${keys.length === 1 ? "platform" : "platforms"}</span></h3>
+<ul class="status">${keys.map((p) => `<li id="st-${p.k}" class="wait"><i></i><div class="sinfo"><span class="sn">${p.name}</span><span class="sh2">${esc(inputs[p.k])}</span></div><span class="ss">Loading</span></li>`).join("")}</ul></div>
+</div></div>`);
 }
 
 export function errorScreen(inputs, errs, yr) {

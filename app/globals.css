@@ -200,9 +200,12 @@ details.more summary em{font-style:normal;font-weight:500;color:var(--mid);font-
 .cta:disabled{opacity:.3;cursor:not-allowed;transform:none}
 .fine{margin-top:14px;font-size:13px;color:var(--mid)}.fine a{color:#0a0a0a;font-weight:700}
 .status{list-style:none;padding:0;margin-top:28px;display:grid;gap:8px;max-width:30em}
-.status li{display:grid;grid-template-columns:12px auto 1fr auto;gap:12px;align-items:center;padding:12px 16px;border-radius:14px;background:color-mix(in srgb,var(--fg) 9%,var(--bg));font-weight:500}
-.status i{width:10px;height:10px;border-radius:50%;background:var(--fg);opacity:.3}.status .wait i{animation:blink 1s ease-in-out infinite}.status .ok i{opacity:1}.status .bad i{background:#b3002d;opacity:1}
-.sn{font-weight:700}.sh2{color:var(--mid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.ss{font-size:14px;font-weight:600}
+.ld-card .status{margin-top:0}
+.status li{display:grid;grid-template-columns:14px 1fr auto;gap:14px;align-items:center;padding:14px 18px;border-radius:14px;background:color-mix(in srgb,var(--fg) 9%,var(--bg));font-weight:500}
+.status i{width:10px;height:10px;border-radius:50%;background:var(--fg);opacity:.3;flex-shrink:0}.status .wait i{animation:blink 1s ease-in-out infinite}.status .ok i{opacity:1}.status .bad i{background:#b3002d;opacity:1}
+.sinfo{display:grid;gap:1px;min-width:0}
+.sn{font-weight:700;font-size:15px}.sh2{color:var(--mid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-size:13px}.ss{font-size:13px;font-weight:700;opacity:.7;white-space:nowrap}
+.status .ok .ss{opacity:1;color:color-mix(in srgb,var(--fg) 70%,#1ed760)}.status .bad .ss{opacity:1;color:#b3002d}
 @keyframes blink{50%{opacity:1}}
 .errs{padding-left:18px;display:grid;gap:10px;font-weight:500;margin-bottom:8px}
 @media(prefers-reduced-motion:reduce){.ch::before{clip-path:circle(150%)!important;transition:none!important}.sh-o{opacity:1!important;transform:none!important;transition:none!important}.sh{animation:none!important}.col{transform:translateY(calc((10 + var(--d))*-.9em))!important;transition:none!important}.chart .line{stroke-dashoffset:0!important;transition:none!important}.chart .dot{opacity:1!important}}
