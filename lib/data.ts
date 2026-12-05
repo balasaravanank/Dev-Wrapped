@@ -70,7 +70,7 @@ export async function loadGitHubLive(user, year) {
   if (profile.type === "Organization") throw wErr("org", "That is an organization, not a person.");
   const reposP = ghFetch(`${GH}/users/${enc}/repos?per_page=100&sort=pushed&type=owner`);
   const calP = plainJSON(`${CONTRIB_API}/${enc}?y=${year}`, 15000).catch(() => null);
-  const prsP = ghFetch(`${GH}/search/issues?q=${encodeURIComponent(`author:${profile.login} type:pr created:${year}-01-01..${year}-12-31`)}&per_page=100&sort=created`).catch(e => (e.code === "ratelimit" ? { items: [], limited: true } : { items: [] }));
+  const prsP = ghFetch(`${GH}/search/issues?q=${encodeURIComponent(`author:${profile.login} type:pr is:public created:${year}-01-01..${year}-12-31`)}&per_page=100&sort=created`).catch(e => (e.code === "ratelimit" ? { items: [], limited: true } : { items: [] }));
   const [repos, cal, prs] = await Promise.all([reposP, calP, prsP]);
   const user_ = profile.login;
   const days = (cal?.contributions || []).map(d => ({ date: d.date, count: d.count }));

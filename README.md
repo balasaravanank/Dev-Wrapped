@@ -69,3 +69,8 @@ Chapters advance on their own after about 6 to 9 seconds (more text and items me
 
 ### Share card
 Up to 8 platforms fit; the layout shrinks blocks when there are more than 6. Seven platforms exist today.
+
+## v6.4 notes
+- Entry page: a "Count private work" tip sits right under the GitHub field. Same wording on the last screen.
+- GitHub totals, heatmap and active days come from github-contributions-api.jogruber.de, which reads GitHub's own public contribution graph. That graph includes private contributions (as counts only) when the profile setting is on. Repo lists and top repos use GitHub's public repository list, and the pull-request search uses `is:public`, so no private repository name is ever shown.
+- Share sheet has a card switch: Overview (original) and Highlights (hero word from your stats, three headline numbers, contour art). Hero word rules, first match wins: under 30 contributions "Getting started"; longest streak 14 days or more "On a streak"; active on half the days so far "Consistent"; 3 or more pull requests to other projects "Open source"; otherwise your top repo language; otherwise "Shipping". Without GitHub data the hero is the main number of the first platform.

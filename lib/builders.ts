@@ -277,14 +277,31 @@ export function buildStory(inputs, R, errs, yr) {
   if (so) platforms.push({ name: "Stack Overflow", handle: so.name || inputs.so, stats: [[fmt(so.reputation), "reputation"], so.repYear ? ["+" + fmt(so.repYear), "this year"] : null].filter(Boolean) });
   if (hf) platforms.push({ name: "Hugging Face", handle: inputs.hf, stats: [[String(hf.models || 0), "models"], [String(hf.datasets || 0), "datasets"], [String(hf.spaces || 0), "spaces"]] });
   if (htb) platforms.push({ name: "Hack The Box", handle: htb.name, stats: [[String(htb.systemOwns + htb.userOwns), "owns"], htb.ranking ? ["#" + fmt(htb.ranking), "global rank"] : null, [fmt(htb.points), "points"], htb.challenges != null ? [String(htb.challenges), "challenges"] : null].filter(Boolean) });
-  const shareData = { brand: BRAND, year: yr, handle: (inputs.gh || inputs.cf || inputs.gl || inputs.lc || inputs.hf || ""), name, total: primary[0], totalLabel: primary[1], stats: rest.slice(0, 4), days: heatDays, links, platforms, year: yr };
+
+  // Highlights card: the coding type comes from fixed rules on fetched GitHub numbers. Nothing is invented; thin data gives a neutral type or no type.
+  const hlType = (() => {
+    if (!gh || !gh.hasCal) return null;
+    const todayS = new Date().toISOString().slice(0, 10), daysSoFar = gh.days.filter(d => d.date <= todayS).length || 1;
+    const oss = (gh.oss || []).length, top = (gh.langList || [])[0], nRepo = gh.repoCount;
+    if (gh.total < 30) return { name: "Getting started", label: "Your year so far", why: `${gh.total} contributions so far in ${yr}` };
+    if (gh.best >= 14) return { name: "On a streak", label: "Your year so far", why: `Longest streak: ${gh.best} days in a row` };
+    if (gh.activeDays / daysSoFar >= 0.5) return { name: "Consistent", label: "Your year so far", why: `Active on ${gh.activeDays} of ${daysSoFar} days` };
+    if (oss >= 3) return { name: "Open source", label: "Your year so far", why: `${oss} pull requests to other people's projects` };
+    if (top && nRepo >= 2) return { name: top.name, label: "Your top language", why: `${top.n} of ${nRepo} repositories pushed to this year` };
+    return { name: "Shipping", label: "Your year so far", why: `${fmt(gh.total)} contributions in ${yr}` };
+  })();
+  const hlStats = gh && gh.hasCal
+    ? [[fmt(gh.total), "contributions"], [String(gh.best), "day streak"], [String(gh.activeDays), "active days"]]
+    : rest.slice(0, 3).map(f => [f[0], f[1].toLowerCase()]);
+  const hl = { type: hlType && hlType.name, label: hlType && hlType.label, why: hlType && hlType.why, stats: hlStats, avatar: gh ? gh.profile.avatar_url : "", seed: (inputs.gh || inputs.lc || inputs.cf || inputs.gl || inputs.hf || inputs.so || "x"), onlyGh: !!gh && have.length === 1 };
+  const shareData = { brand: BRAND, year: yr, handle: (inputs.gh || inputs.cf || inputs.gl || inputs.lc || inputs.hf || ""), name, total: primary[0], totalLabel: primary[1], stats: rest.slice(0, 4), days: heatDays, links, platforms, hl, year: yr };
 
   const intro = ["Intro", `<div class="ch-in"><div>${`<p class="kicker rv"><b>${yr}</b>${esc(BRAND)} Wrapped</p>`}<h1 class="d xl">${L([N(yr, "n yr"), "in code."])}</h1>${sub(`<b>${esc(name)}</b><br>${join(have.map(p => p.name))}, January 1 to <span style="white-space:nowrap">${esc(md(lastDay))}</span>.`)}</div></div>`];
   const skipped = PF.filter(p => errs[p.k]).map(p => errText(p, errs[p.k], inputs[p.k], yr));
   const btns = have.map(p => `<a class="cta ghost" href="${esc(p.url(inputs[p.k]))}" target="_blank" rel="noopener">${p.name}</a>`).join("");
   const outro = ["Share", `<div class="ch-in two"><div>${`<p class="kicker rv"><b>${yr}</b>That's the year</p>`}<h2 class="d l">${L(["That's", "a wrap."])}</h2>
     <div class="btns links rv">${btns}</div>
-    <p class="foot rv">Built from public data, loaded ${esc(asOf)}.${have.some(p => p.k === "gh") ? " Only public activity counts." : ""}${(gh && !gh.hasCal) ? " GitHub's contribution calendar was unavailable, so those chapters are skipped." : ""}${gh && gh.ossLimited ? " GitHub limited pull request search, so open source is skipped." : ""}${skipped.length ? " Skipped: " + esc(skipped.join(" ")) : ""}</p><div class="priv rv"><b>Privacy</b><p>Only public data is read, so private repository names never show up. Anyone with your share link can open your story.</p><p>To count private work too, turn on \"Include private contributions on my profile\" in your GitHub profile settings. The contribution totals can then include it, still without repo names.</p></div></div>
+    <p class="foot rv">Built from public data, loaded ${esc(asOf)}.${have.some(p => p.k === "gh") ? " Private work counts only if that GitHub setting is on." : ""}${(gh && !gh.hasCal) ? " GitHub's contribution calendar was unavailable, so those chapters are skipped." : ""}${gh && gh.ossLimited ? " GitHub limited pull request search, so open source is skipped." : ""}${skipped.length ? " Skipped: " + esc(skipped.join(" ")) : ""}</p><div class="priv rv"><b>Privacy</b><p>Only public data is read, so private repository names never show up. Anyone with your share link can open your story.</p><p><b style="display:inline">Count private work.</b> Turn on \"Include private contributions on my profile\" in <a href=\"https://github.com/settings/profile\" target=\"_blank\" rel=\"noopener\">GitHub settings</a>. Totals then include it, with no repository names.</p></div></div>
 <div class="rv" id="sheet-root"></div></div>`];
 
   const all = [intro, ...mids, outro];

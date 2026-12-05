@@ -7,7 +7,7 @@ import {
   loadGitHub, loadLeetCode, loadCodeforces, loadGitLab, loadStackOverflow, loadHuggingFace, loadHackTheBox,
 } from "@/lib/builders";
 import { landingScreen, loadingScreen, errorScreen } from "@/lib/screens";
-import { SHARE, FORMATS, THEMES, canShareFiles, type Format } from "@/lib/share";
+import { SHARE, FORMATS, THEMES, canShareFiles, CARDS, type Format, type Card } from "@/lib/share";
 import * as sfx from "@/lib/sound";
 
 type Chapter = { title: string; key: string; style: string; html: string };
@@ -81,15 +81,16 @@ const Slide = memo(function Slide({ c, i, dir, reduce, onMount }: { c: Chapter; 
 function SharePanel({ data, url }: { data: any; url: string }) {
   const [fmt, setFmt] = useState<Format>("story");
   const [theme, setTheme] = useState("green");
+  const [card, setCard] = useState<Card>("overview");
   const [can, setCan] = useState(false);
   const [busy, setBusy] = useState("");
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => setCan(canShareFiles()), []);
   useEffect(() => {
     let dead = false;
-    (async () => { await SHARE.fontsReady(); if (dead || !box.current) return; const cv = SHARE.render(data, fmt, theme); cv.setAttribute("aria-label", `${FORMATS[fmt].label} preview`); box.current.replaceChildren(cv); dispatchEvent(new Event("dw-fit")); })();
+    (async () => { await SHARE.fontsReady(); await SHARE.prep(data); if (dead || !box.current) return; const cv = SHARE.render(data, fmt, theme, card); cv.setAttribute("aria-label", `${FORMATS[fmt].label} preview`); box.current.replaceChildren(cv); dispatchEvent(new Event("dw-fit")); })();
     return () => { dead = true; };
-  }, [data, fmt, theme]);
+  }, [data, fmt, theme, card]);
   const F = FORMATS[fmt];
   return (
     <div className="sheet">
@@ -98,6 +99,11 @@ function SharePanel({ data, url }: { data: any; url: string }) {
           <button key={k} role="tab" aria-selected={fmt === k} className={fmt === k ? "on" : ""} onClick={() => setFmt(k)}>{FORMATS[k].label}<small>{FORMATS[k].hint}</small></button>
         ))}
       </div>
+      {data.hl && (
+        <div className="fmts cards" role="tablist" aria-label="Card style">
+          {CARDS.map((k) => (<button key={k.id} role="tab" aria-selected={card === k.id} className={card === k.id ? "on" : ""} onClick={() => setCard(k.id)}>{k.label}</button>))}
+        </div>
+      )}
       <div className="pv" ref={box} style={{ aspectRatio: `${F.W} / ${F.H}` }} />
       <div className="themes" role="radiogroup" aria-label="Card colour">
         {THEMES.map((t) => (
@@ -106,8 +112,8 @@ function SharePanel({ data, url }: { data: any; url: string }) {
         ))}
       </div>
       <div className="sbtns">
-        <button className="cta" disabled={!!busy} onClick={async () => { setBusy("d"); try { await SHARE.download(data, fmt, theme); } finally { setBusy(""); } }}>Download</button>
-        {can && <button className="cta ghost" disabled={!!busy} onClick={async () => { setBusy("s"); try { await SHARE.share(data, fmt, url, theme); } catch {} finally { setBusy(""); } }}>Share</button>}
+        <button className="cta" disabled={!!busy} onClick={async () => { setBusy("d"); try { await SHARE.download(data, fmt, theme, card); } finally { setBusy(""); } }}>Download</button>
+        {can && <button className="cta ghost" disabled={!!busy} onClick={async () => { setBusy("s"); try { await SHARE.share(data, fmt, url, theme, card); } catch {} finally { setBusy(""); } }}>Share</button>}
       </div>
     </div>
   );

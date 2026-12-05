@@ -1,5 +1,7 @@
 // Share images drawn on a canvas, one layout per format and one palette per theme.
 export type Format = "story" | "post";
+export type Card = "overview" | "highlights";
+export const CARDS: { id: Card; label: string }[] = [{ id: "overview", label: "Overview" }, { id: "highlights", label: "Highlights" }];
 export const FORMATS: Record<Format, { label: string; hint: string; W: number; H: number }> = {
   story: { label: "Instagram Story", hint: "1080 x 1920", W: 1080, H: 1920 },
   post: { label: "LinkedIn post", hint: "1080 x 1350", W: 1080, H: 1350 },
@@ -20,9 +22,10 @@ const rgba = (hex: string, a: number) => { const n = parseInt(hex.slice(1), 16);
 
 type Day = { date: string; count: number };
 type Plat = { name: string; handle?: string; stats: string[][] };
-export type ShareData = { brand: string; year: number; handle: string; name: string; total: string; totalLabel: string; days: Day[]; links: string[]; platforms: Plat[] };
+export type ShareData = { brand: string; year: number; handle: string; name: string; total: string; totalLabel: string; days: Day[]; links: string[]; platforms: Plat[]; hl?: { type: string | null; label?: string | null; why: string | null; stats: string[][]; avatar: string; seed: string; onlyGh: boolean } };
 
-export function render(d: ShareData, format: Format = "post", themeId = "green"): HTMLCanvasElement {
+export function render(d: ShareData, format: Format = "post", themeId = "green", card: Card = "overview"): HTMLCanvasElement {
+  if (card === "highlights" && d.hl) return renderHL(d, format, themeId);
   const { W, H } = FORMATS[format];
   const T0 = THEMES.find((t) => t.id === themeId) || THEMES[0];
   const story = format === "story";
@@ -149,22 +152,106 @@ export function render(d: ShareData, format: Format = "post", themeId = "green")
   return c;
 }
 
+// ---------- Highlights card: coding-type hero over layered contour bands (smooth filled shapes, seeded from the handle) ----------
+const avatars = new Map<string, HTMLImageElement | null>();
+const prep = (d: ShareData) => d.hl && d.hl.avatar && !avatars.has(d.hl.avatar)
+  ? new Promise<void>((res) => { const im = new Image(); im.crossOrigin = "anonymous"; const done = (v: HTMLImageElement | null) => { avatars.set(d.hl!.avatar, v); res(); }; im.onload = () => done(im); im.onerror = () => done(null); setTimeout(() => done(null), 5000); im.src = d.hl!.avatar + (d.hl!.avatar.includes("?") ? "&" : "?") + "s=160"; })
+  : Promise.resolve();
+const hex2 = (h: string) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const mix = (a: string, b: string, t: number) => { const x = hex2(a), y = hex2(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(",")})`; };
+const mixH = (a: string, b: string, t: number) => "#" + mix(a, b, t).match(/\d+/g)!.map((v) => (+v).toString(16).padStart(2, "0")).join("");
+const lum = (h: string) => { const [r, g, b] = hex2(h); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
+function rng(seed: string) { let h = 2166136261; for (const ch of seed) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; }; }
+
+function renderHL(d: ShareData, format: Format, themeId: string): HTMLCanvasElement {
+  const hl = d.hl!, { W, H } = FORMATS[format], story = format === "story";
+  const T0 = THEMES.find((t) => t.id === themeId) || THEMES[0], w = T0.wash;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d")!;
+  const bg = mix(T0.base, "#000000", T0.dark ? 0.55 : 0.86), M = 60;
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const T = (s: string, x: number, y: number, font: string, col: string, ls = "0px", al: CanvasTextAlign = "left") => { g.font = font; g.fillStyle = col; (g as any).letterSpacing = ls; g.textAlign = al; g.textBaseline = "alphabetic"; g.fillText(s, x, y); };
+  const fitPx = (s: string, wt: number, px: number, max: number, ls = 0) => { let p = px; for (; p > 20; p -= 4) { g.font = `${wt} ${p}px ${SANS}`; (g as any).letterSpacing = `${ls}px`; if (g.measureText(s).width <= max) break; } return p; };
+
+  // art region
+  const top = story ? 190 : 150, bot = H - (story ? 470 : 360), ah = bot - top, cx = W * 0.5, cy = top + ah * 0.5;
+  const R = rng(hl.seed + themeId.length), ph = [R() * 6.28, R() * 6.28, R() * 6.28, R() * 6.28], amp = [0.1 + R() * 0.06, 0.06 + R() * 0.05, 0.03 + R() * 0.03];
+  const bands = story ? 17 : 15, ox = (R() - 0.5) * 80, oy = (R() - 0.5) * 40;
+  g.save();
+  const ramp = [mixH(T0.base, "#000000", T0.dark ? 0.25 : 0.55), w[1], w[3], w[2], w[0]];
+  const colAt = (t: number) => { const x = t * (ramp.length - 1), i = Math.min(ramp.length - 2, Math.floor(x)); return mix(ramp[i], ramp[i + 1], x - i); };
+  for (let b = 0; b < bands; b++) {
+    const k = 1 - b / (bands - 1), sc = 0.12 + k * 1.05; // k: 1 outermost -> 0 centre
+    g.beginPath();
+    const N = 72, pts: [number, number][] = [];
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2;
+      const wob = 1 + amp[0] * Math.sin(2 * a + ph[0] + k * 1.4) + amp[1] * Math.sin(3 * a + ph[1] - k * 1.1) + amp[2] * Math.sin(5 * a + ph[2] + k * 2);
+      pts.push([cx + ox * (1 - k) + Math.cos(a) * W * 0.62 * sc * wob, cy + oy * (1 - k) + Math.sin(a) * ah * 0.46 * sc * wob]);
+    }
+    const mid = (p: [number, number], q: [number, number]) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    const m0 = mid(pts[N - 1], pts[0]); g.moveTo(m0[0], m0[1]);
+    for (let i = 0; i < N; i++) { const m = mid(pts[i], pts[(i + 1) % N]); g.quadraticCurveTo(pts[i][0], pts[i][1], m[0], m[1]); }
+    g.closePath(); g.fillStyle = colAt(1 - k); g.fill();
+  }
+  g.restore();
+  const centre = ramp[ramp.length - 1], heroCol = lum(centre) > 0.62 ? "#140c12" : "#ffffff";
+
+  // header: avatar (rounded square, only if it loaded), name, brand
+  const light = "#fff3ec", dim = "rgba(255,243,236,.78)";
+  let hx = M;
+  const av = hl.avatar ? avatars.get(hl.avatar) : null;
+  if (av) { g.save(); g.beginPath(); g.roundRect(M, 44, 56, 56, 12); g.clip(); g.drawImage(av, M, 44, 56, 56); g.restore(); hx = M + 76; }
+  const first = (d.name || d.handle).toUpperCase();
+  const head = `${first}'S ${d.year}`;
+  T(head, hx, 80, `600 ${fitPx(head, 600, 26, W - hx - M - 230, 3)}px ${SANS}`, light, "3px");
+  T(`${d.brand.toUpperCase()} WRAPPED`, W - M, 80, `600 24px ${SANS}`, dim, "3px", "right");
+
+  // hero
+  const label = hl.type ? (hl.label || "Your year so far") : d.totalLabel;
+  T(label, cx, cy - ah * 0.2, `600 ${story ? 44 : 38}px ${SANS}`, heroCol, "0px", "center");
+  if (hl.type) {
+    const words = hl.type.toUpperCase().split(" "), lines = words.length >= 2 ? [words[0], words.slice(1).join(" ")] : words;
+    const maxW = W - M * 2 - 30; let px = story ? 200 : 170;
+    lines.forEach((l) => { px = Math.min(px, fitPx(l, 700, px, maxW, -2)); });
+    const lh = px * 0.98, y0 = cy + (lines.length === 1 ? px * 0.35 : -px * 0.02);
+    lines.forEach((l, i) => T(l, cx, y0 + i * lh, `700 ${px}px ${SANS}`, heroCol, "-2px", "center"));
+    if (hl.why) T(hl.why, cx, y0 + (lines.length - 1) * lh + (story ? 78 : 64), `500 ${story ? 34 : 29}px ${SANS}`, heroCol, "0px", "center");
+  } else {
+    const px = fitPx(d.total, 700, story ? 280 : 230, W - M * 2, -4);
+    T(d.total, cx, cy + px * 0.38, `700 ${px}px ${SANS}`, heroCol, "-4px", "center");
+  }
+
+  // 3 stats
+  const st = hl.stats.slice(0, 3), n = Math.max(1, st.length), sy = H - (story ? 330 : 215), colW = (W - M * 2) / n;
+  st.forEach((s, i) => {
+    const x = M + colW * (i + 0.5), px = fitPx(s[0], 700, story ? 130 : 108, colW - 24, -1);
+    T(s[0], x, sy, `700 ${px}px ${SANS}`, light, "-1px", "center");
+    T(s[1].toUpperCase(), x, sy + (story ? 52 : 44), `600 ${story ? 26 : 22}px ${SANS}`, dim, "2px", "center");
+  });
+  const handle = hl.onlyGh ? `@${d.handle}` : d.handle ? `@${d.handle}` : "";
+  const foot = `${handle}${handle ? "  \u00b7  " : ""}${hl.onlyGh ? "contributions" : "activity"} in ${d.year}`.toUpperCase();
+  T(foot, cx, H - (story ? 120 : 60), `600 ${fitPx(foot, 600, 24, W - M * 2, 2)}px ${SANS}`, dim, "2px", "center");
+  return c;
+}
+
 const fontsReady = async () => { try { await document.fonts.load(`700 100px Switzer`); await document.fonts.load(`500 20px Switzer`); } catch {} };
 export const toBlob = (c: HTMLCanvasElement) => new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("png"))), "image/png"));
-const fileName = (d: ShareData, f: Format, t: string) => `${d.brand.toLowerCase()}-wrapped-${d.year}-${f}-${t}.png`;
+let curCard: Card = "overview";
+const fileName = (d: ShareData, f: Format, t: string) => `${d.brand.toLowerCase()}-wrapped-${d.year}-${f}-${t}${curCard === "highlights" ? "-highlights" : ""}.png`;
 
-export async function download(d: ShareData, format: Format, theme = "green") {
-  await fontsReady();
-  const blob = await toBlob(render(d, format, theme));
+export async function download(d: ShareData, format: Format, theme = "green", card: Card = "overview") {
+  await fontsReady(); await prep(d);
+  curCard = card; const blob = await toBlob(render(d, format, theme, card));
   const a = document.createElement("a"), url = URL.createObjectURL(blob);
   a.download = fileName(d, format, theme); a.href = url; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 export const canShareFiles = () => { try { const f = new File([""], "x.png", { type: "image/png" }); return !!(navigator.canShare && navigator.canShare({ files: [f] })); } catch { return false; } };
-export async function share(d: ShareData, format: Format, url: string, theme = "green") {
-  await fontsReady();
-  const blob = await toBlob(render(d, format, theme));
+export async function share(d: ShareData, format: Format, url: string, theme = "green", card: Card = "overview") {
+  await fontsReady(); await prep(d);
+  curCard = card; const blob = await toBlob(render(d, format, theme, card));
   const file = new File([blob], fileName(d, format, theme), { type: "image/png" });
   await navigator.share({ files: [file], title: `${d.name} ${d.brand} Wrapped ${d.year}`, text: `My ${d.year} in code`, url });
 }
-export const SHARE = { render, download, share, fontsReady };
+export const SHARE = { render, download, share, fontsReady, prep };
