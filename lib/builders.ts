@@ -259,16 +259,22 @@ export function buildStory(inputs, R, errs, yr) {
   const rest = []; for (let i = 0; rest.length < 24; i++) { let any = false; order.forEach(k => { const f = facts[k][i + (k === order[0] ? 1 : 0)]; if (f) { rest.push(f); any = true; } }); if (!any) break; }
   const heatDays = gh && gh.hasCal && gh.days.length ? gh.days : gl ? fullYear(gl.days, yr) : [];
   const links = have.map(p => PF[PF.indexOf(p)].short(inputs[p.k]));
-  const shareData = { brand: BRAND, year: yr, handle: (inputs.gh || inputs.cf || inputs.gl || inputs.lc || inputs.hf || ""), name, total: primary[0], totalLabel: primary[1], stats: rest.slice(0, 4), days: heatDays, links };
+  const platforms = [];
+  if (gh) platforms.push({ name: "GitHub", handle: inputs.gh, stats: [gh.hasCal && gh.total ? [fmt(gh.total), "contributions"] : null, [fmt(gh.repoCount), "repositories"], gh.oss.length ? [String(gh.oss.length), "open source PRs"] : null, gh.activeDays ? [String(gh.activeDays), "active days"] : null].filter(Boolean) });
+  if (lc) platforms.push({ name: "LeetCode", handle: inputs.lc, stats: [[String(lc.solved), "solved"], [String(lc.easy), "easy"], [String(lc.medium), "medium"], [String(lc.hard), "hard"]] });
+  if (cf) platforms.push({ name: "Codeforces", handle: inputs.cf, stats: [cf.rating != null ? [String(cf.rating), "rating"] : null, [String(cf.solved), "solved"], cf.contests && cf.contests.length ? [String(cf.contests.length), "contests"] : null].filter(Boolean) });
+  if (gl) platforms.push({ name: "GitLab", handle: inputs.gl, stats: [[fmt(gl.total), "contributions"], [String(gl.projectCount), "projects"], gl.commits ? [fmt(gl.commits), "commits"] : null].filter(Boolean) });
+  if (so) platforms.push({ name: "Stack Overflow", handle: so.name || inputs.so, stats: [[fmt(so.reputation), "reputation"], so.repYear ? ["+" + fmt(so.repYear), "this year"] : null].filter(Boolean) });
+  if (hf) platforms.push({ name: "Hugging Face", handle: inputs.hf, stats: [[String(hf.models || 0), "models"], [String(hf.datasets || 0), "datasets"], [String(hf.spaces || 0), "spaces"]] });
+  const shareData = { brand: BRAND, year: yr, handle: (inputs.gh || inputs.cf || inputs.gl || inputs.lc || inputs.hf || ""), name, total: primary[0], totalLabel: primary[1], stats: rest.slice(0, 4), days: heatDays, links, platforms, year: yr };
 
   const intro = ["Intro", `<div class="ch-in"><div>${`<p class="kicker rv"><b>${yr}</b>${esc(BRAND)} Wrapped</p>`}<h1 class="d xl">${L([N(yr, "n yr"), "in code."])}</h1>${sub(`<b>${esc(name)}</b><br>${join(have.map(p => p.name))}, January 1 to <span style="white-space:nowrap">${esc(md(lastDay))}</span>.`)}</div></div>`];
   const skipped = PF.filter(p => errs[p.k]).map(p => errText(p, errs[p.k], inputs[p.k], yr));
   const btns = have.map(p => `<a class="cta ghost" href="${esc(p.url(inputs[p.k]))}" target="_blank" rel="noopener">${p.name}</a>`).join("");
   const outro = ["Share", `<div class="ch-in two"><div>${`<p class="kicker rv"><b>${yr}</b>That's the year</p>`}<h2 class="d l">${L(["That's", "a wrap."])}</h2>
-    <div class="btns rv"><button class="cta" id="dl2">Download image</button><button class="cta ghost" id="cp">Copy link</button><a class="cta ghost" href="/${isStatic() ? "?static=1" : ""}" id="again">Make another</a></div>
     <div class="btns links rv">${btns}</div>
-    <p class="foot rv">1080 by 1080 PNG, sized for LinkedIn. Built from public data, loaded ${esc(asOf)}.${have.some(p => p.k === "gh") ? " Only public activity counts." : ""}${(gh && !gh.hasCal) ? " GitHub's contribution calendar was unavailable, so those chapters are skipped." : ""}${gh && gh.ossLimited ? " GitHub limited pull request search, so open source is skipped." : ""}${skipped.length ? " Skipped: " + esc(skipped.join(" ")) : ""}</p></div>
-    <div class="priv rv"><b>Privacy</b><p>Only public data is read, so private repository names never show up. Anyone with your share link can open your story.</p><p>To count private work too, turn on \"Include private contributions on my profile\" in your GitHub profile settings. The contribution totals can then include it, still without repo names.</p></div><div class="share-card rv" id="card"></div></div>`];
+    <p class="foot rv">Built from public data, loaded ${esc(asOf)}.${have.some(p => p.k === "gh") ? " Only public activity counts." : ""}${(gh && !gh.hasCal) ? " GitHub's contribution calendar was unavailable, so those chapters are skipped." : ""}${gh && gh.ossLimited ? " GitHub limited pull request search, so open source is skipped." : ""}${skipped.length ? " Skipped: " + esc(skipped.join(" ")) : ""}</p><div class="priv rv"><b>Privacy</b><p>Only public data is read, so private repository names never show up. Anyone with your share link can open your story.</p><p>To count private work too, turn on \"Include private contributions on my profile\" in your GitHub profile settings. The contribution totals can then include it, still without repo names.</p></div></div>
+<div class="rv" id="sheet-root"></div></div>`];
 
   const all = [intro, ...mids, outro];
   const seq = []; let ci = 0;

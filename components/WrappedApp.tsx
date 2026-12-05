@@ -1,13 +1,13 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { motion, useInView, useScroll, useTransform, useReducedMotion } from "framer-motion";
-import Lenis from "lenis";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { motion, AnimatePresence, useAnimate, stagger, useReducedMotion } from "framer-motion";
 import {
   BRAND, NOWY, PF, isDemo, isStatic, readInputs, yearFrom, buildURL, buildStory, errText, wErr,
   loadGitHub, loadLeetCode, loadCodeforces, loadGitLab, loadStackOverflow, loadHuggingFace,
 } from "@/lib/builders";
 import { landingScreen, loadingScreen, errorScreen } from "@/lib/screens";
-import { SHARE } from "@/lib/share";
+import { SHARE, FORMATS, canShareFiles, type Format } from "@/lib/share";
 import * as sfx from "@/lib/sound";
 
 type Chapter = { title: string; key: string; style: string; html: string };
@@ -19,27 +19,87 @@ type View =
 
 const cssVars = (s: string) => Object.fromEntries(s.split(";").filter(Boolean).map((d) => { const i = d.indexOf(":"); return [d.slice(0, i).trim(), d.slice(i + 1).trim()]; }));
 
-/** One full-screen chapter: Framer Motion drives the scroll-linked offset and the in-view flags the CSS animations key off. */
-function Section({ c, i, id, onSeen }: { c: Chapter; i: number; id?: string; onSeen?: (i: number) => void }) {
+const EASE: [number, number, number, number] = [0.76, 0, 0.24, 1];
+const variants = {
+  enter: (d: number) => ({ y: `${d * 100}%`, scale: 1, opacity: 1 }),
+  center: { y: "0%", scale: 1, opacity: 1, transition: { duration: 0.8, ease: EASE } },
+  exit: (d: number) => ({ y: `${-d * 22}%`, scale: 0.92, opacity: 0, transition: { duration: 0.8, ease: EASE } }),
+};
+const flat = { enter: { opacity: 0 }, center: { opacity: 1, transition: { duration: 0.2 } }, exit: { opacity: 0, transition: { duration: 0.15 } } };
+
+/** One full-viewport chapter. Only the active slide (and the one leaving) is mounted, so only they hold animated layers. */
+const Slide = memo(function Slide({ c, i, dir, reduce, onMount }: { c: Chapter; i: number; dir: number; reduce: boolean; onMount?: (el: HTMLElement | null, old?: HTMLElement | null) => void }) {
+  const [scope, animate] = useAnimate();
   const ref = useRef<HTMLElement>(null);
-  const reduce = useReducedMotion();
-  const seenNow = useInView(ref, { amount: 0.2 });
-  const live = useInView(ref, { margin: "10% 0px" });
-  const [seen, setSeen] = useState(false);
-  useEffect(() => { if (seenNow && !seen) { setSeen(true); onSeen?.(i); } }, [seenNow, seen, i, onSeen]);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  const lv = useTransform(scrollYProgress, [0, 0.5, 1], [1, 0, -1]);
   const style = useMemo(() => cssVars(c.style), [c.style]);
+  const still = reduce || isStatic();
+
+  const fit = useCallback(() => {
+    const ch = ref.current; const inn = ch?.querySelector<HTMLElement>(".ch-in"); if (!ch || !inn) return;
+    const cs = getComputedStyle(ch), avail = ch.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    let f = 1; inn.style.setProperty("--fit", "1");
+    for (let k = 0; k < 4; k++) {
+      const rc = ch.getBoundingClientRect().height || 1;
+      const h = (inn.getBoundingClientRect().height / rc) * ch.clientHeight;
+      if (h <= avail + 1 && (f >= 1 || h >= avail * 0.94)) break;
+      f = Math.max(0.42, Math.min(1, f * (avail / h) * 0.985));
+      inn.style.setProperty("--fit", f.toFixed(4));
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    fit();
+    const el = ref.current;
+    const sheet = el?.querySelector<HTMLElement>("#sheet-root") || null;
+    if (sheet) onMount?.(sheet);
+    const ro = new ResizeObserver(() => fit());
+    if (scope.current) ro.observe(scope.current);
+    const again = () => fit();
+    addEventListener("dw-fit", again);
+    if (document.fonts?.ready) document.fonts.ready.then(fit);
+    if (!still && scope.current) {
+      const q = (s: string) => Array.from((scope.current as HTMLElement).querySelectorAll(s) as NodeListOf<HTMLElement>);
+      const ln = q(".ln>span"), rv = q(".rv");
+      if (ln.length) animate(ln, { y: ["108%", "0%"] }, { duration: 0.95, ease: [0.22, 1, 0.36, 1], delay: stagger(0.085, { startDelay: 0.32 }) });
+      if (rv.length) animate(rv, { opacity: [0, 1], y: [28, 0] }, { duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: stagger(0.07, { startDelay: 0.55 }) });
+    }
+    const t = setTimeout(() => el?.classList.add("in"), still ? 0 : 280);
+    return () => { clearTimeout(t); ro.disconnect(); removeEventListener("dw-fit", again); if (sheet) onMount?.(null, sheet); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
-    <motion.section
-      ref={ref}
-      id={id}
-      data-i={i}
-      aria-label={c.title || undefined}
-      className={`ch${seen ? " in" : ""}${live ? " live" : ""}`}
-      style={{ ...style, ...(reduce ? {} : { "--lv": lv }) } as any}
-      dangerouslySetInnerHTML={{ __html: c.html }}
-    />
+    <motion.div ref={scope} className="slide" custom={dir} variants={reduce ? flat : (variants as any)} initial="enter" animate="center" exit="exit">
+      <section ref={ref} data-i={i} aria-label={c.title || undefined} className={`ch live${still ? " in" : ""}`} style={style as any} dangerouslySetInnerHTML={{ __html: c.html }} />
+    </motion.div>
+  );
+});
+
+/** Format chooser with a live preview, Download and Share. */
+function SharePanel({ data, url }: { data: any; url: string }) {
+  const [fmt, setFmt] = useState<Format>("story");
+  const [can, setCan] = useState(false);
+  const [busy, setBusy] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => setCan(canShareFiles()), []);
+  useEffect(() => {
+    let dead = false;
+    (async () => { await SHARE.fontsReady(); if (dead || !box.current) return; const cv = SHARE.render(data, fmt); cv.setAttribute("aria-label", `${FORMATS[fmt].label} preview`); box.current.replaceChildren(cv); dispatchEvent(new Event("dw-fit")); })();
+    return () => { dead = true; };
+  }, [data, fmt]);
+  const F = FORMATS[fmt];
+  return (
+    <div className="sheet">
+      <div className="fmts" role="tablist" aria-label="Image format">
+        {(Object.keys(FORMATS) as Format[]).map((k) => (
+          <button key={k} role="tab" aria-selected={fmt === k} className={fmt === k ? "on" : ""} onClick={() => setFmt(k)}>{FORMATS[k].label}<small>{FORMATS[k].hint}</small></button>
+        ))}
+      </div>
+      <div className="pv" ref={box} style={{ aspectRatio: `${F.W} / ${F.H}` }} />
+      <div className="sbtns">
+        <button className="cta" disabled={!!busy} onClick={async () => { setBusy("d"); try { await SHARE.download(data, fmt); } finally { setBusy(""); } }}>Download</button>
+        {can && <button className="cta ghost" disabled={!!busy} onClick={async () => { setBusy("s"); try { await SHARE.share(data, fmt, url); } catch {} finally { setBusy(""); } }}>Share</button>}
+      </div>
+    </div>
   );
 }
 
@@ -60,7 +120,8 @@ export default function WrappedApp() {
   const [soundOn, setSoundOn] = useState(true);
   const [cur, setCur] = useState(0);
   const [toast, setToast] = useState("");
-  const lenisRef = useRef<Lenis | null>(null);
+  const dirRef = useRef(1);
+  const [sheetEl, setSheetEl] = useState<HTMLElement | null>(null);
   const curRef = useRef(0);
   const reduce = useReducedMotion();
   const runId = useRef(0);
@@ -82,8 +143,7 @@ export default function WrappedApp() {
     const prefill: Record<string, string> = {};
     PF.forEach((p: any) => { const v = p.parse(qs.get("p_" + p.k) || ""); if (v) prefill[p.k] = v; });
     const inputs = readInputs(qs);
-    window.scrollTo(0, 0);
-    setCur(0); curRef.current = 0;
+    setCur(0); curRef.current = 0; dirRef.current = 1;
     if (Object.keys(inputs).length) start(inputs, yr);
     else { runId.current++; setView({ t: "landing", pre: prefill, err: "", yr }); }
   }
@@ -127,62 +187,54 @@ export default function WrappedApp() {
     return view.story.chapters;
   }, [view]);
 
-  // ---------- smooth scroll + settling on chapters ----------
-  const chEls = () => Array.from(document.querySelectorAll<HTMLElement>("main .ch"));
-  const scrollToEl = useCallback((el: HTMLElement, instant?: boolean) => {
-    const l = lenisRef.current;
-    if (l && !instant) l.scrollTo(el, { duration: 1.1, easing: (t: number) => 1 - Math.pow(1 - t, 4) });
-    else window.scrollTo({ top: el.offsetTop, behavior: "auto" });
-  }, []);
-  const goChapter = useCallback((i: number) => { const els = chEls(); const el = els[Math.max(0, Math.min(els.length - 1, i))]; if (el) scrollToEl(el, !!reduce); }, [scrollToEl, reduce]);
-
+  // ---------- slide deck navigation: one wheel tick, swipe or key moves exactly one chapter ----------
   const isStory = view?.t === "story";
+  const total = chapters.length;
+  const goChapter = useCallback((i: number) => {
+    const n = Math.max(0, Math.min(total - 1, i));
+    if (n === curRef.current) return;
+    dirRef.current = n > curRef.current ? 1 : -1;
+    curRef.current = n; setCur(n);
+  }, [total]);
+  const lockUntil = useRef(0), lastWheel = useRef(0), streamFired = useRef(false);
+  const step = useCallback((d: number) => {
+    const now = performance.now();
+    if (now < lockUntil.current) return;
+    lockUntil.current = now + (reduce ? 250 : 850);
+    goChapter(curRef.current + d);
+  }, [goChapter, reduce]);
   useEffect(() => {
-    if (!view) return;
-    let lenis: Lenis | null = null, raf = 0, idle: any;
-    if (!reduce && !isStatic()) {
-      lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 0.9, smoothWheel: true });
-      lenisRef.current = lenis;
-      const loop = (t: number) => { lenis!.raf(t); raf = requestAnimationFrame(loop); };
-      raf = requestAnimationFrame(loop);
-    }
-    const settle = () => {
-      if (!isStory || isStatic()) return;
-      if (lenis && lenis.isScrolling) { idle = setTimeout(settle, 120); return; }
-      const vh = innerHeight, els = chEls();
-      let best: HTMLElement | null = null, bd = 1e9;
-      for (const el of els) {
-        const r = el.getBoundingClientRect();
-        if (r.height > vh * 1.15) { // tall chapter: only settle near its edges
-          if (r.top < 0 && r.bottom > vh) continue;
-          if (Math.abs(r.bottom - vh) < vh * 0.25 && r.top < 0) { bd = 0; best = null; scrollToEl(el, true); return; }
-        }
-        const d = Math.abs(r.top);
-        if (d < bd) { bd = d; best = el; }
-      }
-      if (best && bd > 2 && bd < vh * 0.55) { const l = lenisRef.current; if (l) l.scrollTo(best, { duration: 0.7 }); else window.scrollTo({ top: best.offsetTop, behavior: "smooth" }); }
+    if (!isStory) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const now = performance.now(), gap = now - lastWheel.current; lastWheel.current = now;
+      if (gap > 120) streamFired.current = false; // a pause starts a new gesture
+      if (Math.abs(e.deltaY) < 6 || streamFired.current || now < lockUntil.current) return; // same stream or inertia tail
+      streamFired.current = true;
+      step(e.deltaY > 0 ? 1 : -1);
     };
-    const onScroll = () => {
-      clearTimeout(idle); idle = setTimeout(settle, 140);
-      const mid = innerHeight * 0.45; let c = 0;
-      chEls().forEach((s, i) => { if (s.getBoundingClientRect().top <= mid) c = i; });
-      if (c !== curRef.current) { curRef.current = c; setCur(c); }
+    let y0 = 0, x0 = 0, t0 = 0;
+    const ts = (e: TouchEvent) => { y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = performance.now(); };
+    const te = (e: TouchEvent) => {
+      const t = e.changedTouches[0], dy = y0 - t.clientY, dx = x0 - t.clientX;
+      if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx) * 1.2 && performance.now() - t0 < 900) step(dy > 0 ? 1 : -1);
     };
-    addEventListener("scroll", onScroll, { passive: true });
     const onKey = (e: KeyboardEvent) => {
-      if (!isStory) return;
       const t = e.target as HTMLElement;
       if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key;
-      if (["ArrowDown", "PageDown", "ArrowRight"].includes(k) || (k === " " && !e.shiftKey)) { e.preventDefault(); goChapter(curRef.current + 1); }
-      else if (["ArrowUp", "PageUp", "ArrowLeft"].includes(k) || (k === " " && e.shiftKey)) { e.preventDefault(); goChapter(curRef.current - 1); }
+      if (["ArrowDown", "PageDown", "ArrowRight"].includes(k) || (k === " " && !e.shiftKey)) { e.preventDefault(); step(1); }
+      else if (["ArrowUp", "PageUp", "ArrowLeft"].includes(k) || (k === " " && e.shiftKey)) { e.preventDefault(); step(-1); }
       else if (k === "Home") { e.preventDefault(); goChapter(0); }
       else if (k === "End") { e.preventDefault(); goChapter(99); }
     };
+    addEventListener("wheel", onWheel, { passive: false });
+    addEventListener("touchstart", ts, { passive: true });
+    addEventListener("touchend", te, { passive: true });
     addEventListener("keydown", onKey);
-    return () => { removeEventListener("scroll", onScroll); removeEventListener("keydown", onKey); clearTimeout(idle); cancelAnimationFrame(raf); lenis?.destroy(); lenisRef.current = null; };
-  }, [view, isStory, reduce, scrollToEl, goChapter]);
+    return () => { removeEventListener("wheel", onWheel); removeEventListener("touchstart", ts); removeEventListener("touchend", te); removeEventListener("keydown", onKey); };
+  }, [isStory, step, goChapter]);
 
   // sound cues when a chapter becomes current
   const lastCue = useRef(-1);
@@ -202,7 +254,7 @@ export default function WrappedApp() {
     try { await navigator.clipboard.writeText(u); flash("Link copied"); }
     catch { const t = document.createElement("textarea"); t.value = u; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); flash("Link copied"); } catch { flash("Copy the address bar link"); } t.remove(); }
   };
-  const download = () => { if (view?.t === "story") SHARE.download(view.story.shareData); };
+  const openShare = () => goChapter(99);
 
   const readForm = (f: HTMLFormElement) => {
     const o: Record<string, string> = {}, bad: any[] = [];
@@ -225,11 +277,10 @@ export default function WrappedApp() {
     const a = t.closest("a,button") as HTMLElement | null; if (!a) return;
     if (a.id === "demo") { e.preventDefault(); sfx.unlock(); go(a.getAttribute("href")!); }
     else if (a.id === "again") { e.preventDefault(); go("/" + (isStatic() ? "?static=1" : "")); }
-    else if (a.id === "dl2") download();
     else if (a.id === "cp") copyLink();
     else if (a.id === "retry" && view?.t === "error") {
       const pre: Record<string, string> = {}; Object.assign(pre, view.inputs);
-      history.pushState(null, "", "/" + (isStatic() ? "?static=1" : "")); window.scrollTo(0, 0);
+      history.pushState(null, "", "/" + (isStatic() ? "?static=1" : ""));
       setView({ t: "landing", pre, err: "", yr: view.yr });
     }
   };
@@ -240,17 +291,10 @@ export default function WrappedApp() {
     syncGo(f); if (!isStatic()) (f.elements.namedItem("gh") as HTMLInputElement)?.focus({ preventScroll: true });
   }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // draw the share preview card inside the end screen
-  useEffect(() => {
-    if (view?.t !== "story") return;
-    (async () => {
-      try { await document.fonts.load("700 100px Switzer"); await document.fonts.load("500 20px Switzer"); } catch {}
-      const el = document.getElementById("card"); if (!el) return; el.innerHTML = ""; el.appendChild(SHARE.render(view.story.shareData));
-    })();
-  }, [view]);
   // stagger indexes for list items (used by CSS)
-  useEffect(() => { document.querySelectorAll(".rows,.list,.stats").forEach((g) => Array.from(g.children).forEach((el, i) => (el as HTMLElement).style.setProperty("--c", String(i)))); }, [view]);
+  useEffect(() => { document.querySelectorAll(".rows,.list,.stats").forEach((g) => Array.from(g.children).forEach((el, i) => (el as HTMLElement).style.setProperty("--c", String(i)))); }, [view, cur]);
 
+  useEffect(() => { if (isStatic()) (window as any).__dw = { SHARE }; }, []);
   useEffect(() => { document.documentElement.classList.add("js"); if (isStatic()) document.documentElement.classList.add("static"); }, []);
 
   if (!view) return <p className="boot">Loading</p>;
@@ -268,7 +312,7 @@ export default function WrappedApp() {
           </nav>
           <SoundBtn cls="pill ghost2 snd-btn" on={soundOn} toggle={toggleSound} />
           <button className="pill ghost2" onClick={copyLink}>Copy link</button>
-          <button className="pill" onClick={download}>Download image</button>
+          <button className="pill" onClick={openShare}>Share image</button>
         </header>
       ) : (
         <header className="hdr plain">
@@ -276,8 +320,11 @@ export default function WrappedApp() {
           <SoundBtn cls="pill ghost2 snd-btn" on={soundOn} toggle={toggleSound} />
         </header>
       )}
-      <main>
-        {chapters.map((c, i) => <Section key={`${view.t}-${i}-${c.title}`} c={c} i={i} id={`c${i}`} />)}
+      <main className={`deck${isStory ? " story" : ""}`}>
+        <AnimatePresence initial={false} custom={dirRef.current}>
+          <Slide key={`${view.t}-${Math.min(cur, chapters.length - 1)}-${chapters[Math.min(cur, chapters.length - 1)]?.title}`} c={chapters[Math.min(cur, chapters.length - 1)]} i={Math.min(cur, chapters.length - 1)} dir={dirRef.current} reduce={!!reduce} onMount={(el, old) => (el ? setSheetEl(el) : setSheetEl((p) => (p === old ? null : p)))} />
+        </AnimatePresence>
+        {isStory && sheetEl && createPortal(<SharePanel data={view.story.shareData} url={typeof location !== "undefined" ? location.href : ""} />, sheetEl)}
       </main>
       <div className={`toast${toast ? " show" : ""}`} role="status">{toast}</div>
     </div>
