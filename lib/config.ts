@@ -1,1 +1,1 @@
-export const CFG = { brand: "Dev", year: 2026, github: "balasaravanank", leetcode: "balasaravanank-dev", name: "" };
+export const CFG = { brand: "Dev", year: new Date().getFullYear(), github: "balasaravanank", leetcode: "balasaravanank-dev", name: "" };
