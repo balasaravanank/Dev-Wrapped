@@ -5,7 +5,8 @@
     c.width = c.height = S; const g = c.getContext("2d");
     const BG = "#1ed760", INK = "#0a0a0a", sans = "Switzer, system-ui, sans-serif";
     g.fillStyle = BG; g.fillRect(0, 0, S, S);
-    g.fillStyle = "rgba(10,10,10,.07)"; g.beginPath(); g.arc(S * .98, S * .02, 380, 0, Math.PI * 2); g.fill();
+    const wash = (x, y, r, col) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, S, S); };
+    wash(S * .15, S * .12, S * .75, "rgba(205,255,225,.95)"); wash(S * .95, S * .95, S * .8, "rgba(14,154,65,.85)"); wash(S * .75, S * .05, S * .5, "rgba(233,255,214,.8)"); wash(S * .1, S * .95, S * .5, "rgba(95,224,194,.6)");
     g.textBaseline = "alphabetic";
     const T = (s, x, y, font, col, ls, al) => { g.font = font; g.fillStyle = col; g.letterSpacing = ls || "0px"; g.textAlign = al || "left"; g.fillText(s, x, y); };
     const fit = (s, font, max) => { let px = +font.match(/(\d+)px/)[1]; g.font = font; while (g.measureText(s).width > max && px > 20) { px -= 2; font = font.replace(/\d+px/, px + "px"); g.font = font; } return font; };
@@ -24,8 +25,8 @@
       const gap = 4, cell = Math.floor((S - M * 2 - gap * (cols - 1)) / cols), hy = 826;
       days.forEach((x, i) => { const k = i + off, n = x.count; g.fillStyle = n === 0 ? "rgba(10,10,10,.12)" : n < 4 ? "rgba(10,10,10,.32)" : n < 8 ? "rgba(10,10,10,.55)" : n < 15 ? "rgba(10,10,10,.8)" : INK; g.beginPath(); g.roundRect(M + Math.floor(k / 7) * (cell + gap), hy + (k % 7) * (cell + gap), cell, cell, 3); g.fill(); });
     } else {
-      g.fillStyle = INK; g.beginPath(); g.arc(M + 70, 900, 70, 0, Math.PI * 2); g.fill();
-      g.fillStyle = "rgba(10,10,10,.35)"; g.beginPath(); g.arc(M + 230, 920, 50, 0, Math.PI * 2); g.fill();
+
+
       g.fillStyle = "rgba(10,10,10,.14)"; g.beginPath(); g.roundRect(M + 330, 850, 300, 100, 50); g.fill();
     }
     const links = (d.links || []).slice(0, 4), lines = [links.slice(0, 2).join("   \u00b7   "), links.slice(2).join("   \u00b7   ")].filter(Boolean);

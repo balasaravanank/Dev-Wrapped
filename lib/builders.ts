@@ -55,46 +55,16 @@ export const COL = {
 };
 export const BG = { green: "#1ed760", black: "#0a0a0a", orange: "#ff6a2b", lav: "#c9b6ff", blue: "#2f4bff", pink: "#ff9acb", yellow: "#ffd60a", cream: "#f3f0e7" };
 export const CYCLE = ["black", "orange", "lav", "blue", "pink", "yellow", "cream"];
-// [kind, colour, x%, y%, size, rotation, idle animation, delay, parallax]
-const SHAPES = {
-  green: [["circle", "#17b84d", 96, 92, 62, 0, "float", 0, 7], ["ring", "#0a0a0a", -3, 96, 30, 0, "pulse", .15, -6], ["burst", "#0a0a0a", 95, 5, 16, 10, "spin", .3, 5]],
-  black: [["pill", "#1c1c21", -4, 12, 50, -20, "float", 0, 6], ["quarter", "#2f4bff", 100, 100, 34, 0, "float", .15, 8], ["ring", "#ff9acb", 94, 6, 15, 0, "pulse", .3, -5]],
-  orange: [["blob", "#ff8a4f", 0, 100, 50, 0, "drift", 0, 7], ["ring", "#0a0a0a", 97, 6, 20, 0, "pulse", .2, -6], ["burst", "#ffd60a", 96, 94, 17, 0, "spin", .3, 5]],
-  lav: [["blob", "#b19dff", 100, 100, 54, 0, "drift", 0, 7], ["circle", "#ff9acb", -2, 98, 22, 0, "float", .2, -6], ["burst", "#ffffff", 96, 6, 15, 0, "spin", .3, 5]],
-  blue: [["circle", "#1f35d6", 100, 100, 58, 0, "float", 0, 7], ["blob", "#6f84ff", -4, 12, 32, 0, "drift", .15, -6], ["burst", "#ffd60a", 95, 7, 15, 0, "spin", .3, 5]],
-  pink: [["circle", "#ff7fb9", -3, 98, 42, 0, "float", 0, 6], ["burst", "#ffd60a", 97, 5, 17, 0, "spin", .2, 5], ["ring", "#2b0a1c", 98, 98, 22, 0, "pulse", .3, -6]],
-  yellow: [["blob", "#ffe55a", 0, 0, 48, 0, "drift", 0, 6], ["circle", "#ff6a2b", 98, 96, 30, 0, "float", .2, 8], ["ring", "#0a0a0a", 96, 6, 17, 0, "pulse", .3, -5]],
-  cream: [["circle", "#e4dfd0", 100, 0, 54, 0, "float", 0, 6], ["burst", "#ff6a2b", 4, 96, 17, 0, "spin", .2, 5], ["pill", "#2f4bff", 98, 98, 32, 35, "float", .3, 8]]
-};
-const BURST = (() => { const p = []; for (let i = 0; i < 24; i++) { const a = Math.PI * 2 * i / 24 - Math.PI / 2, r = i % 2 ? 36 : 50; p.push((50 + r * Math.cos(a)).toFixed(1) + "% " + (50 + r * Math.sin(a)).toFixed(1) + "%"); } return "polygon(" + p.join(",") + ")"; })();
 
-const BANDS = {
-  green: [[104, 104, 112, ["#2fe070", "#17b84d", "#0f9a41", "#0a6f2e", "#0a0a0a"], 1], [-6, -4, 56, ["#0a0a0a", "#0a0a0a"], -1, 1]],
-  black: [[104, -4, 104, ["#2f4bff", "#ff9acb", "#ff6a2b", "#ffd60a", "#1ed760"], 1], [-8, 106, 66, ["#1c1c21", "#26262d", "#33333b"], -1]],
-  orange: [[-6, 106, 112, ["#ff8a4f", "#ffa06b", "#ffb98f", "#ffd60a", "#0a0a0a"], 1], [104, -6, 60, ["#0a0a0a", "#ff6a2b", "#0a0a0a"], -1]],
-  lav: [[104, 104, 112, ["#b19dff", "#9d86ff", "#ff9acb", "#ffffff", "#1a0b3f"], -1], [-6, -4, 54, ["#ff9acb", "#ffd1e8"], 1]],
-  blue: [[-6, -6, 108, ["#1f35d6", "#5d74ff", "#ff9acb", "#ffd60a", "#ffffff"], 1], [106, 104, 70, ["#1f35d6", "#0f1fa8", "#0a0a0a"], -1]],
-  pink: [[104, -4, 108, ["#ff7fb9", "#ff6aa9", "#ffd60a", "#ff6a2b", "#2b0a1c"], -1], [-6, 106, 64, ["#ffbfdd", "#ff7fb9"], 1]],
-  yellow: [[-6, 104, 112, ["#ffe55a", "#ffb800", "#ff6a2b", "#ff9acb", "#0a0a0a"], -1], [106, -4, 56, ["#0a0a0a", "#ffd60a", "#0a0a0a"], 1]],
-  cream: [[104, 104, 108, ["#e4dfd0", "#ff6a2b", "#ffd60a", "#2f4bff", "#0a0a0a"], 1], [-6, -4, 60, ["#ff9acb", "#c9b6ff", "#2f4bff"], -1]]
-};
-const bands = (key, flip) => (BANDS[key] || []).map(([x, y, s, cols, dir], bi) => {
-  const X = flip ? 100 - x : x, n = cols.length;
-  return `<div class="sh-o bd" style="--x:${X}%;--y:${y}%;--w:min(${s}vw,${(s * 12).toFixed(0)}px);--r0:${dir * 50}deg;--d:${bi * .15}s;--p:${bi ? -5 : 6}"><div class="stk">${cols.map((c, k) => `<i style="--c:${c};--s:${(1 - k / n * .82).toFixed(3)};--j:${k};--sp:${(26 + k * 9) * (k % 2 ? 1 : 1.3)}s;--dir:${k % 2 ? dir : -dir};--k:${k * 37}deg"></i>`).join("")}</div></div>`;
-}).join("");
-const shapes0 = (key, flip) => (SHAPES[key] || []).map(([k, c, x, y, s, r, an, dl, px]) => {
-  const X = flip ? 100 - x : x;
-  return `<div class="sh-o" style="--x:${X}%;--y:${y}%;--w:min(${s}vw,${(s * 9.6).toFixed(0)}px);--r0:${(flip ? -1 : 1) * (r + 40)}deg;--d:${dl}s;--p:${px}"><div class="sh k-${k} a-${an}" style="--c:${c};--rot:${r}deg;${k === "burst" ? "clip-path:" + BURST : ""}"></div></div>`;
-}).join("");
 
 // soft layered gradient wash under the shapes: three radial blobs, no blur filter, animated with transform only
 const MESH = {
-  green: ["#8dffb8", "#0e9a41", "#d9ffe6"], black: ["#22328f", "#4a2380", "#0f4a45"], orange: ["#ffc29a", "#e8501a", "#ffe08a"],
-  lav: ["#ffffff", "#8f78ff", "#ffb8dc"], blue: ["#8a9cff", "#0e1c9a", "#c3b6ff"], pink: ["#ffe3f0", "#ff5fa6", "#ffd27a"],
-  yellow: ["#fff4a8", "#ff9f1a", "#ffffff"], cream: ["#ffffff", "#ffc9a8", "#cfe0ff"]
+  green: ["#b9ffd2", "#0fae4b", "#eaffd8", "#5fe0c2"], black: ["#12315a", "#2b1458", "#0c4a4f", "#3a1d5e"], orange: ["#ffd0a8", "#ff7a3d", "#ffb3c7", "#ffe9b0"],
+  lav: ["#ffffff", "#a58cff", "#ffc2e0", "#bfe3ff"], blue: ["#5a73ff", "#0b1a8c", "#7a5cff", "#0a2a6b"], pink: ["#ffe6f1", "#ff7fb9", "#ffd6a5", "#d9c2ff"],
+  yellow: ["#fff6b0", "#ffb23d", "#ffd1e0", "#ffffff"], cream: ["#ffffff", "#ffd2b8", "#cfe3ff", "#f5d9ff"]
 };
-const mesh = (key, flip) => { const m = MESH[key] || MESH.green; return `<div class="mesh${flip ? " flip" : ""}" style="--m1:${m[0]};--m2:${m[1]};--m3:${m[2]}"></div>`; };
-export const shapes = (key, flip) => mesh(key, flip) + bands(key, flip) + shapes0(key, flip);
+const mesh = (key, flip) => { const m = MESH[key] || MESH.green; return `<div class="mesh${flip ? " flip" : ""}" style="--m1:${m[0]};--m2:${m[1]};--m3:${m[2]};--m4:${m[3]}"></div>`; };
+export const shapes = (key, flip) => mesh(key, flip);
 export const L = a => a.map((t, i) => `<span class="ln"><span style="--i:${i}">${t}</span></span>`).join("");
 // odometer numeral: each digit is a column that rolls into place (transform only)
 export const N = (v, cls) => {
