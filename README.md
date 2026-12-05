@@ -1,0 +1,51 @@
+# Dev Wrapped
+
+Your year in code as a shareable, Spotify-Wrapped-style story. Type a GitHub username or profile link (other platforms are optional) and get a story built from live public data.
+
+Platforms: GitHub, LeetCode, Codeforces, GitLab, Stack Overflow, Hugging Face. Chapters are built only for the platforms you enter.
+
+Stack: Next.js (App Router), TypeScript, Tailwind CSS 4, Framer Motion, Lenis. Sound is synthesized with Web Audio, so there are no audio files.
+
+## Run it (Windows PowerShell, Node 20 or newer)
+
+```powershell
+cd dev-wrapped
+npm install
+npm run dev
+```
+
+Open http://localhost:3000. To test the production build: `npm run build` then `npm start`.
+
+## Share links
+
+`/?u=name` or `/?gh=name&lc=name&cf=name&gl=name&so=12345&hf=name` (`so` is the Stack Overflow numeric user id). Add `&y=2025` for another year.
+
+## Deploy on Vercel
+
+Push to GitHub, import the repo in Vercel, deploy. No settings needed.
+
+Optional: add an env var `GITHUB_TOKEN` (a token with no scopes). `/api/gh` then proxies GitHub calls and the limit rises from 60 per hour per visitor IP to 5,000 per hour. See `.env.example`.
+
+## Layout
+
+```
+app/            layout, page, global CSS, api/gh (token proxy)
+components/     WrappedApp (screens, scroll, sound, motion), Client
+lib/builders    chapter and copy builders for every platform
+lib/screens     entry, loading and error screens
+lib/data        public API loaders, caching, typed errors
+lib/share       1080x1080 PNG share card
+lib/sound       Web Audio effects
+lib/config.ts   brand, year and the default demo profile
+lib/snapshots   offline snapshot of the demo profile (used if GitHub rate-limits the demo)
+```
+
+## What it reads, and limits
+
+- Only public data. Private repository names never appear. Anyone with a share link can open that story, because the link just holds the usernames.
+- Private work can count toward totals if the person turns on "Include private contributions on my profile" in GitHub profile settings. Only the contribution calendar numbers change, never repo names.
+- GitHub without a token: 60 API calls per hour per IP (about 3 per profile).
+- The GitHub contribution calendar comes from a third-party API (github-contributions-api.jogruber.de). If it is down, those chapters are skipped.
+- GitLab counts the latest 500 public events. Codeforces uses the latest 3,000 submissions. Stack Overflow and Hugging Face numbers are all-time. LeetCode uses a third-party API.
+- CodeChef is not included (no public API that works from a browser).
+- Nothing is stored on a server. The browser keeps a 30 minute cache and the sound on/off choice in localStorage.
